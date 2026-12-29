@@ -13,6 +13,16 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// 部分插件仍按较低 compileSdk 编译，release 的 AAR 元数据检查会失败。
+// 应用本身已使用 compileSdk 36，这里把插件库对齐到同一版本。
+subprojects { project ->
+    project.pluginManager.withPlugin("com.android.library") {
+        project.androidComponents.finalizeDsl { dsl ->
+            dsl.compileSdk = 36
+        }
+    }
+}
+
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }
