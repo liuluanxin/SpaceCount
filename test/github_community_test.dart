@@ -464,7 +464,7 @@ void main() {
   });
 
   group('UI widgets & state cleanup', () {
-    test('clearing token resets active community skin back to none', () async {
+    test('clearing token keeps the locally available community skin', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -472,7 +472,13 @@ void main() {
       expect(container.read(headerSkinProvider), kCommunitySkinStarlitHive);
 
       await container.read(githubCommunityProvider.notifier).clearToken();
-      expect(container.read(headerSkinProvider), kHeaderSkinNone);
+      expect(container.read(headerSkinProvider), kCommunitySkinStarlitHive);
+      expect(
+        container.read(githubCommunityProvider).isCommunitySkinUnlocked(
+              kCommunitySkinStarlitHive,
+            ),
+        isTrue,
+      );
     });
 
     testWidgets('GitHubCommunityPage renders bound TNT-Likely Co-Creator passport & Scheme A chop',

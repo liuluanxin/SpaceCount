@@ -334,11 +334,11 @@ class MineProfileBindingState extends ConsumerState<MineProfileBinding> {
     final name = ref.watch(displayNameProvider);
     final community = ref.watch(githubCommunityProvider);
     final communityProfile = community.isBound ? community.profile : null;
-    final activeTier = communityProfile?.primaryTier ?? GitHubHonorTier.none;
+    final honorProfile = community.honorProfile;
+    final activeTier = honorProfile.primaryTier;
     final showHalo = community.prefs.showHaloAndBadge &&
         activeTier != GitHubHonorTier.none;
     final showGreeting = community.prefs.showCustomGreeting &&
-        communityProfile != null &&
         activeTier != GitHubHonorTier.none;
     final l10n = AppLocalizations.of(context);
     final rawAvatar = showAvatarLoading
@@ -356,7 +356,12 @@ class MineProfileBindingState extends ConsumerState<MineProfileBinding> {
           nickname: name.isEmpty ? l10n.appTitle : name,
           greeting: name.isEmpty ? null : _greeting(l10n).text,
           subtitle: showGreeting
-              ? communityGreetingSubtitle(l10n, communityProfile)
+              ? communityGreetingSubtitle(
+                  l10n,
+                  communityProfile != null &&
+                          communityProfile.primaryTier != GitHubHonorTier.none
+                      ? communityProfile
+                      : honorProfile)
               : l10n.mineSlogan,
           clipAvatar: !showHalo,
           avatar: showHalo

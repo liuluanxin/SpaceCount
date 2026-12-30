@@ -21,6 +21,7 @@ String communityTierTitle(AppLocalizations l, GitHubHonorTier tier) =>
 String communityGreetingSubtitle(
     AppLocalizations l, GitHubCommunityProfile profile) {
   if (profile.isMaintainer) {
+    if (profile.login.isEmpty) return l.githubGreetingLocal;
     return l.githubGreetingMaintainer(profile.login);
   }
   if (profile.isCoCreator) {
@@ -575,15 +576,16 @@ class CommunityPosterChop extends StatelessWidget {
               ),
             ),
             SizedBox(height: 3 * scale),
-            Text(
-              '@${profile.login}',
-              style: TextStyle(
-                fontSize: 15 * scale,
-                height: 1.25,
-                fontFamily: 'monospace',
-                color: const Color(0xFF8C8D88),
+            if (profile.login.isNotEmpty)
+              Text(
+                '@${profile.login}',
+                style: TextStyle(
+                  fontSize: 15 * scale,
+                  height: 1.25,
+                  fontFamily: 'monospace',
+                  color: const Color(0xFF8C8D88),
+                ),
               ),
-            ),
           ],
         ),
         SizedBox(width: 14 * scale),

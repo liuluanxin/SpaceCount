@@ -440,10 +440,9 @@ class _AnnualReportPageState extends ConsumerState<AnnualReportPage> {
 
       // Create poster widget
       final community = ref.read(githubCommunityProvider);
-      final Widget? communityMark = (community.isBound &&
-              community.prefs.showPosterStamp &&
-              community.profile!.hasPosterChopHonor)
-          ? CommunityPosterChop(profile: community.profile!)
+      final Widget? communityMark = (community.prefs.showPosterStamp &&
+              community.honorProfile.hasPosterChopHonor)
+          ? CommunityPosterChop(profile: community.honorProfile)
           : null;
       final posterKey = GlobalKey();
       final poster = RepaintBoundary(

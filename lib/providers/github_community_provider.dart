@@ -45,11 +45,20 @@ class GitHubCommunityState {
   GitHubHonorTier get activeTier =>
       isBound ? profile!.primaryTier : GitHubHonorTier.none;
 
-  Set<String> get unlockedCommunitySkinIds =>
-      isBound ? profile!.unlockedCommunitySkinIds : const <String>{};
+  /// 本地自用直接开放全部社区典藏皮肤，不再要求绑定 GitHub 或达到荣誉等级。
+  Set<String> get unlockedCommunitySkinIds => kAllCommunitySkinIds;
 
   bool isCommunitySkinUnlocked(String skinId) =>
-      unlockedCommunitySkinIds.contains(skinId);
+      kAllCommunitySkinIds.contains(skinId);
+
+  /// 荣誉装饰在未绑定 GitHub 时也可用。已绑定且本身有荣誉的账号仍显示真实身份。
+  GitHubCommunityProfile get honorProfile {
+    final current = profile;
+    if (isBound && current != null && current.hasPosterChopHonor) {
+      return current;
+    }
+    return kLocalHonorProfile;
+  }
 
   GitHubCommunityState copyWith({
     bool? initialized,
@@ -290,7 +299,7 @@ class GitHubCommunityNotifier extends StateNotifier<GitHubCommunityState> {
     await GitHubTokenStore.saveRewardPreferences(next);
   }
 
-  /// 若当前正在使用社区典藏皮肤但已解绑/失效，自动回退为纯色并恢复用户自选主题色。
+  /// 社区典藏皮肤本地始终可用；仅当当前皮肤 ID 已不在开放列表时回退为纯色。
   void _reconcileActiveCommunitySkin() {
     try {
       final activeId = _ref.read(headerSkinProvider);

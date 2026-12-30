@@ -828,10 +828,27 @@
   },
   "importTransactionFailed": "Import failed, all changes have been rolled back: {error}",
   "importFileOpenError": "Unable to open file picker: {error}",
+  "importFileReadError": "Unable to read the bill file: {error}",
+  "importFileTooLarge": "The file is larger than {limit} MB. Split it by year and import again",
+  "importFileIsArchive": "This is a zip archive. Unzip it first, then choose the CSV or Excel file inside",
   "@importFileOpenError": {
     "placeholders": {
       "error": {
         "type": "String"
+      }
+    }
+  },
+  "@importFileReadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFileTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
       }
     }
   },
@@ -5817,7 +5834,7 @@
   "githubCurrentTokenLabel": "Saved Token (Local Only)",
   "githubUnbindAction": "Unlink",
   "githubUnbindTitle": "Unlink GitHub Token",
-  "githubUnbindMessage": "This removes the locally saved token and resets any active community skins or honor decorations.",
+  "githubUnbindMessage": "This removes the locally saved token. Community skins and local honor decorations stay available.",
   "githubUnbindConfirm": "Unlink",
   "githubUnboundToast": "GitHub token cleared",
   "githubSkinLockedHintIOS": "Community Honor Exclusive",
@@ -5868,8 +5885,9 @@
     }
   },
   "githubGreetingStargazer": "Thanks for starring BeeCount",
+  "githubGreetingLocal": "Local use · honor decorations on",
   "mineProfileBindGitHub": "Link GitHub",
-  "mineProfileBindGitHubSubtitle": "Unlock open-source badges, halos & skins",
+  "mineProfileBindGitHubSubtitle": "Link open-source contributions and community identity",
   "githubHonorTiersAction": "Honor Tiers",
   "githubHonorTiersTitle": "Community Honor Tiers",
   "githubHonorTiersSubtitle": "Earned through code contributions and project support; unlocks matching halos, badges, poster chops, and skins.",

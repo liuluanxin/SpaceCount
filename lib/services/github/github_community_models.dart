@@ -13,6 +13,13 @@ const Set<String> kAllCommunitySkinIds = {
   kCommunitySkinStarlitHive,
 };
 
+/// 本地自用时的荣誉身份。不代表 GitHub 账号，只用于开放光环、徽章和落款印。
+final GitHubCommunityProfile kLocalHonorProfile = GitHubCommunityProfile(
+  login: '',
+  isMaintainer: true,
+  fetchedAt: DateTime.fromMillisecondsSinceEpoch(0),
+);
+
 /// 内置维护者特判（忽略大小写），确保离线或远端 JSON 未就绪时作者仍享有最高荣誉。
 const Set<String> kBuiltInMaintainerLogins = {'tnt-likely'};
 

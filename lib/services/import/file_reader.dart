@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:gbk_codec/gbk_codec.dart';
@@ -7,8 +8,25 @@ import 'package:gbk_codec/gbk_codec.dart';
 /// 文件读取进度回调
 typedef ProgressCallback = void Function(double progress);
 
+/// 导入文件无法安全读取时的原因。
+enum ImportFileProblem { tooLarge, archive }
+
+/// 导入文件读取失败。界面据此显示可理解的提示，而不是让进程退出。
+class ImportFileException implements Exception {
+  const ImportFileException(this.problem);
+
+  final ImportFileProblem problem;
+
+  @override
+  String toString() => 'ImportFileException($problem)';
+}
+
 /// 文件读取服务
 class FileReaderService {
+  /// 单次导入允许读入的最大字节数。超过后提示拆分，避免整文件解码时内存耗尽。
+  static const int maxImportMegabytes = 32;
+  static const int maxImportBytes = maxImportMegabytes * 1024 * 1024;
+
   /// 读取文件内容为文本
   ///
   /// 支持:
@@ -27,72 +45,93 @@ class FileReaderService {
     final fileName = file.name.toLowerCase();
     final isXlsx = fileName.endsWith('.xlsx');
 
-    // 读取文件字节
-    List<int> bytes;
-    if (file.path == null || file.path!.isEmpty) {
-      bytes = file.bytes ?? [];
-      if (bytes.isEmpty) return '';
-    } else {
-      bytes = await _readFileWithProgress(
-        file.path!,
-        onProgress: onProgress,
-      );
-    }
-
+    final bytes = await _loadBytes(file, onProgress: onProgress);
     if (bytes.isEmpty) return '';
+
+    if (!isXlsx && _looksLikeZip(bytes)) {
+      throw const ImportFileException(ImportFileProblem.archive);
+    }
 
     // 转换为文本
     if (isXlsx) {
       if (xlsxConverter == null) {
         throw ArgumentError('xlsxConverter is required for XLSX files');
       }
-      return xlsxConverter(Uint8List.fromList(bytes));
-    } else {
-      return decodeBytes(bytes);
+      return xlsxConverter(bytes);
     }
+    return Isolate.run(() => decodeBytes(bytes));
   }
 
-  /// 流式读取文件并显示进度
-  static Future<List<int>> _readFileWithProgress(
+  static Future<Uint8List> _loadBytes(
+    PlatformFile file, {
+    ProgressCallback? onProgress,
+  }) async {
+    final path = file.path;
+    if (path != null && path.isNotEmpty) {
+      final fromPath = await _readFileWithProgress(
+        path,
+        onProgress: onProgress,
+      );
+      if (fromPath.isNotEmpty) return fromPath;
+    }
+
+    final data = file.bytes;
+    if (data == null || data.isEmpty) return Uint8List(0);
+    if (data.length > maxImportBytes) {
+      throw const ImportFileException(ImportFileProblem.tooLarge);
+    }
+    onProgress?.call(1);
+    return data;
+  }
+
+  /// 按块读入紧凑字节数组，避免把每个字节装进普通整数列表。
+  static Future<Uint8List> _readFileWithProgress(
     String filePath, {
     ProgressCallback? onProgress,
   }) async {
     final file = File(filePath);
     final exists = await file.exists();
-    if (!exists) return [];
+    if (!exists) return Uint8List(0);
+
+    final length = await file.length();
+    if (length > maxImportBytes) {
+      throw const ImportFileException(ImportFileProblem.tooLarge);
+    }
+    if (length == 0) return Uint8List(0);
 
     const int chunkSize = 256 * 1024; // 256KB
-    final length = await file.length();
+    final out = Uint8List(length);
     final raf = await file.open();
 
     try {
-      final chunks = <List<int>>[];
-      int offset = 0;
-
+      var offset = 0;
       while (offset < length) {
         final toRead =
             (length - offset) < chunkSize ? (length - offset) : chunkSize;
-        final bytes = await raf.read(toRead);
-        if (bytes.isEmpty) break;
+        final chunk = await raf.read(toRead);
+        if (chunk.isEmpty) break;
 
-        chunks.add(bytes);
-        offset += bytes.length;
+        out.setRange(offset, offset + chunk.length, chunk);
+        offset += chunk.length;
 
         if (onProgress != null) {
-          onProgress(offset / (length == 0 ? 1 : length));
+          onProgress(offset / length);
         }
 
         await Future<void>.delayed(Duration.zero);
       }
-
-      final all = <int>[];
-      for (final c in chunks) {
-        all.addAll(c);
-      }
-      return all;
+      if (offset == length) return out;
+      return Uint8List.sublistView(out, 0, offset);
     } finally {
       await raf.close();
     }
+  }
+
+  static bool _looksLikeZip(Uint8List bytes) {
+    if (bytes.length < 4) return false;
+    if (bytes[0] != 0x50 || bytes[1] != 0x4b) return false;
+    final third = bytes[2];
+    return third == 0x03 || third == 0x05 || third == 0x07;
   }
 
   /// 解码字节为文本，自动识别编码

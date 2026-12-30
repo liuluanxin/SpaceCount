@@ -260,7 +260,7 @@ void main() {
     await t.tap(find.text(l.importChooseFile).last);
     await t.pumpAndSettle();
     expect(picker.extensions, ['csv', 'tsv', 'txt', 'xlsx']);
-    expect(picker.requestedData, isTrue);
+    expect(picker.requestedData, isFalse);
     expect(find.byType(ImportConfirmControls), findsNothing);
     expect(t.widgetList<ChoiceChip>(find.byType(ChoiceChip)).last.selected,
         isTrue);

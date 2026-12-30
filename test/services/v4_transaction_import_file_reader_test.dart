@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:beecount/services/import/csv_parser.dart';
 import 'package:beecount/services/import/file_reader.dart';
@@ -48,6 +49,40 @@ void main() {
     });
     expect(received, orderedEquals(bytes));
     expect(result, text);
+  });
+  test('路径读取支付宝GBK文件且不依赖选择器字节', () async {
+    final dir = await Directory.systemTemp.createTemp('beecount-import-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}${Platform.pathSeparator}alipay.csv');
+    await file.writeAsBytes(
+        gbk_bytes.encode('交易时间,商品说明\n2026-01-02 08:00:00,早餐'));
+    final text = await FileReaderService.readFile(
+        PlatformFile(name: 'alipay.csv', size: await file.length(), path: file.path));
+    expect(text.contains('交易时间'), isTrue);
+    expect(text.contains('早餐'), isTrue);
+  });
+  test('CSV内容其实是压缩包时拒绝读取', () async {
+    final bytes = Uint8List.fromList([0x50, 0x4b, 0x03, 0x04, 0, 0]);
+    expect(
+        () => FileReaderService.readFile(
+            PlatformFile(name: 'alipay.csv', size: bytes.length, bytes: bytes)),
+        throwsA(isA<ImportFileException>().having(
+            (error) => error.problem, 'problem', ImportFileProblem.archive)));
+  });
+  test('超过上限的账单文件拒绝整文件读入', () async {
+    final dir = await Directory.systemTemp.createTemp('beecount-import-large-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}${Platform.pathSeparator}big.csv');
+    final raf = await file.open(mode: FileMode.write);
+    await raf.truncate(FileReaderService.maxImportBytes + 1);
+    await raf.close();
+    expect(
+        () => FileReaderService.readFile(PlatformFile(
+            name: 'big.csv',
+            size: FileReaderService.maxImportBytes + 1,
+            path: file.path)),
+        throwsA(isA<ImportFileException>().having(
+            (error) => error.problem, 'problem', ImportFileProblem.tooLarge)));
   });
   test('XLSX缺转换器仍抛原错误', () async {
     expect(

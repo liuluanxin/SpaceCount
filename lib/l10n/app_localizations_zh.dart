@@ -1397,6 +1397,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String importFileReadError(String error) {
+    return '无法读取账单文件：$error';
+  }
+
+  @override
+  String importFileTooLarge(int limit) {
+    return '文件超过 $limit MB，请按年份拆分后再导入';
+  }
+
+  @override
+  String get importFileIsArchive => '这是压缩包。请先解压，再选择里面的 CSV 或 Excel 文件';
+
+  @override
   String get mineTitle => '我的';
 
   @override
@@ -10764,7 +10777,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get githubUnbindTitle => '解除 GitHub 关联';
 
   @override
-  String get githubUnbindMessage => '解绑后将清除本机保存的 Token，已启用的社区典藏皮肤与荣誉装饰将自动恢复默认。';
+  String get githubUnbindMessage => '解绑后将清除本机保存的 Token。社区典藏皮肤和本地荣誉装饰仍可继续使用。';
 
   @override
   String get githubUnbindConfirm => '确认解绑';
@@ -10823,10 +10836,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get githubGreetingStargazer => '感谢点亮 Star · 与蜜蜂记账同行';
 
   @override
+  String get githubGreetingLocal => '本地自用 · 荣誉装饰已开启';
+
+  @override
   String get mineProfileBindGitHub => '绑定 GitHub';
 
   @override
-  String get mineProfileBindGitHubSubtitle => '关联开源贡献、荣誉光环与典藏皮肤';
+  String get mineProfileBindGitHubSubtitle => '关联开源贡献与社区身份';
 
   @override
   String get githubHonorTiersAction => '荣誉等级体系';
@@ -12654,6 +12670,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String importFileOpenError(String error) {
     return '無法開啟檔案選擇器：$error';
   }
+
+  @override
+  String importFileReadError(String error) {
+    return '無法讀取帳單檔案：$error';
+  }
+
+  @override
+  String importFileTooLarge(int limit) {
+    return '檔案超過 $limit MB，請按年份拆分後再匯入';
+  }
+
+  @override
+  String get importFileIsArchive => '這是壓縮檔。請先解壓縮，再選擇裡面的 CSV 或 Excel 檔案';
 
   @override
   String get mineTitle => '我的';
@@ -21856,7 +21885,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get githubUnbindTitle => '解除 GitHub 連結';
 
   @override
-  String get githubUnbindMessage => '解除後將清除本機儲存的 Token，已啟用的社群典藏皮膚與榮譽裝飾將自動恢復預設。';
+  String get githubUnbindMessage => '解除後將清除本機儲存的 Token。社群典藏皮膚和本地榮譽裝飾仍可繼續使用。';
 
   @override
   String get githubUnbindConfirm => '確認解除';
@@ -21915,10 +21944,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get githubGreetingStargazer => '感謝點亮 Star · 與蜜蜂記帳同行';
 
   @override
+  String get githubGreetingLocal => '本地自用 · 榮譽裝飾已開啟';
+
+  @override
   String get mineProfileBindGitHub => '綁定 GitHub';
 
   @override
-  String get mineProfileBindGitHubSubtitle => '關聯開源貢獻、榮譽光環與典藏皮膚';
+  String get mineProfileBindGitHubSubtitle => '關聯開源貢獻與社群身分';
 
   @override
   String get githubHonorTiersAction => '榮譽等級體系';

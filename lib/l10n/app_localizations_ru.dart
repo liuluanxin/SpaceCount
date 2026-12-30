@@ -1499,6 +1499,20 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String importFileReadError(String error) {
+    return 'Unable to read the bill file: $error';
+  }
+
+  @override
+  String importFileTooLarge(int limit) {
+    return 'The file is larger than $limit MB. Split it by year and import again';
+  }
+
+  @override
+  String get importFileIsArchive =>
+      'This is a zip archive. Unzip it first, then choose the CSV or Excel file inside';
+
+  @override
   String get mineTitle => 'Профиль';
 
   @override
@@ -11867,7 +11881,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get githubUnbindMessage =>
-      'This removes the locally saved token and resets any active community skins or honor decorations.';
+      'This removes the locally saved token. Community skins and local honor decorations stay available.';
 
   @override
   String get githubUnbindConfirm => 'Unlink';
@@ -11926,11 +11940,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get githubGreetingStargazer => 'Thanks for starring BeeCount';
 
   @override
+  String get githubGreetingLocal => 'Local use · honor decorations on';
+
+  @override
   String get mineProfileBindGitHub => 'Link GitHub';
 
   @override
   String get mineProfileBindGitHubSubtitle =>
-      'Unlock open-source badges, halos & skins';
+      'Link open-source contributions and community identity';
 
   @override
   String get githubHonorTiersAction => 'Honor Tiers';

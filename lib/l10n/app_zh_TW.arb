@@ -1455,6 +1455,23 @@
             }
         }
     },
+    "importFileReadError": "無法讀取帳單檔案：{error}",
+    "@importFileReadError": {
+        "placeholders": {
+            "error": {
+                "type": "String"
+            }
+        }
+    },
+    "importFileTooLarge": "檔案超過 {limit} MB，請按年份拆分後再匯入",
+    "@importFileTooLarge": {
+        "placeholders": {
+            "limit": {
+                "type": "int"
+            }
+        }
+    },
+    "importFileIsArchive": "這是壓縮檔。請先解壓縮，再選擇裡面的 CSV 或 Excel 檔案",
     "importHint": "提示：請選擇一個檔案開始匯入（支援 CSV/TSV/XLSX）",
     "importInProgress": "正在匯入…",
     "importKeepOriginalName": "保持原名（自動建立/合併）",
@@ -4160,7 +4177,7 @@
   "githubCurrentTokenLabel": "目前權杖（僅本機）",
   "githubUnbindAction": "解除連結",
   "githubUnbindTitle": "解除 GitHub 連結",
-  "githubUnbindMessage": "解除後將清除本機儲存的 Token，已啟用的社群典藏皮膚與榮譽裝飾將自動恢復預設。",
+  "githubUnbindMessage": "解除後將清除本機儲存的 Token。社群典藏皮膚和本地榮譽裝飾仍可繼續使用。",
   "githubUnbindConfirm": "確認解除",
   "githubUnboundToast": "已清除 GitHub Token",
   "githubSkinLockedHintIOS": "社群共創榮譽限定",
@@ -4177,8 +4194,9 @@
   "githubGreetingContributor": "感謝你的開源貢獻 · {commits} 次提交 · {prs} 個 PR",
   "githubGreetingSupporter": "感謝你的溫暖支持 · {tier}",
   "githubGreetingStargazer": "感謝點亮 Star · 與蜜蜂記帳同行",
+  "githubGreetingLocal": "本地自用 · 榮譽裝飾已開啟",
   "mineProfileBindGitHub": "綁定 GitHub",
-  "mineProfileBindGitHubSubtitle": "關聯開源貢獻、榮譽光環與典藏皮膚",
+  "mineProfileBindGitHubSubtitle": "關聯開源貢獻與社群身分",
   "githubHonorTiersAction": "榮譽等級體系",
   "githubHonorTiersTitle": "社群榮譽等級體系",
   "githubHonorTiersSubtitle": "依程式碼貢獻與專案支持雙軌累計；達成後自動解鎖對應頭像光環、徽章、落款印與典藏皮膚。",

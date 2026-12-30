@@ -2585,6 +2585,24 @@ abstract class AppLocalizations {
   /// **'Unable to open file picker: {error}'**
   String importFileOpenError(String error);
 
+  /// No description provided for @importFileReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read the bill file: {error}'**
+  String importFileReadError(String error);
+
+  /// No description provided for @importFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than {limit} MB. Split it by year and import again'**
+  String importFileTooLarge(int limit);
+
+  /// No description provided for @importFileIsArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a zip archive. Unzip it first, then choose the CSV or Excel file inside'**
+  String get importFileIsArchive;
+
   /// No description provided for @mineTitle.
   ///
   /// In en, this message translates to:
@@ -19922,7 +19940,7 @@ abstract class AppLocalizations {
   /// No description provided for @githubUnbindMessage.
   ///
   /// In en, this message translates to:
-  /// **'This removes the locally saved token and resets any active community skins or honor decorations.'**
+  /// **'This removes the locally saved token. Community skins and local honor decorations stay available.'**
   String get githubUnbindMessage;
 
   /// No description provided for @githubUnbindConfirm.
@@ -20021,6 +20039,12 @@ abstract class AppLocalizations {
   /// **'Thanks for starring BeeCount'**
   String get githubGreetingStargazer;
 
+  /// No description provided for @githubGreetingLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local use · honor decorations on'**
+  String get githubGreetingLocal;
+
   /// No description provided for @mineProfileBindGitHub.
   ///
   /// In en, this message translates to:
@@ -20030,7 +20054,7 @@ abstract class AppLocalizations {
   /// No description provided for @mineProfileBindGitHubSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Unlock open-source badges, halos & skins'**
+  /// **'Link open-source contributions and community identity'**
   String get mineProfileBindGitHubSubtitle;
 
   /// No description provided for @githubHonorTiersAction.

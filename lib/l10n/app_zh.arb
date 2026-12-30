@@ -601,6 +601,9 @@
   "importReading": "读取文件中…",
   "importPreparing": "准备中…",
   "importFileOpenError": "无法打开文件选择器：{error}",
+  "importFileReadError": "无法读取账单文件：{error}",
+  "importFileTooLarge": "文件超过 {limit} MB，请按年份拆分后再导入",
+  "importFileIsArchive": "这是压缩包。请先解压，再选择里面的 CSV 或 Excel 文件",
   "mineTitle": "我的",
   "mineReminder": "提醒设置",
   "mineImport": "导入数据",
@@ -1326,6 +1329,20 @@
     "placeholders": {
       "error": {
         "type": "String"
+      }
+    }
+  },
+  "@importFileReadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@importFileTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
       }
     }
   },
@@ -4762,7 +4779,7 @@
   "githubCurrentTokenLabel": "当前令牌（仅本机）",
   "githubUnbindAction": "解绑",
   "githubUnbindTitle": "解除 GitHub 关联",
-  "githubUnbindMessage": "解绑后将清除本机保存的 Token，已启用的社区典藏皮肤与荣誉装饰将自动恢复默认。",
+  "githubUnbindMessage": "解绑后将清除本机保存的 Token。社区典藏皮肤和本地荣誉装饰仍可继续使用。",
   "githubUnbindConfirm": "确认解绑",
   "githubUnboundToast": "已清除 GitHub Token",
   "githubSkinLockedHintIOS": "社区共创荣誉限定",
@@ -4779,8 +4796,9 @@
   "githubGreetingContributor": "感谢你的开源贡献 · {commits} 次提交 · {prs} 个 PR",
   "githubGreetingSupporter": "感谢你的温暖支持 · {tier}",
   "githubGreetingStargazer": "感谢点亮 Star · 与蜜蜂记账同行",
+  "githubGreetingLocal": "本地自用 · 荣誉装饰已开启",
   "mineProfileBindGitHub": "绑定 GitHub",
-  "mineProfileBindGitHubSubtitle": "关联开源贡献、荣誉光环与典藏皮肤",
+  "mineProfileBindGitHubSubtitle": "关联开源贡献与社区身份",
   "githubHonorTiersAction": "荣誉等级体系",
   "githubHonorTiersTitle": "社区荣誉等级体系",
   "githubHonorTiersSubtitle": "按代码贡献与项目支持双轨累计；达成后自动解锁对应头像光环、徽章、落款印与典藏皮肤。",

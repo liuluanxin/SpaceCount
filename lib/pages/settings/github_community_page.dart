@@ -153,14 +153,16 @@ class _GitHubCommunityPageState extends ConsumerState<GitHubCommunityPage> {
                 MediaQuery.paddingOf(context).bottom + 24,
               ),
               children: [
-                if (!state.isBound)
+                if (!state.isBound) ...[
                   _buildBindSection(
                     context,
                     l,
                     state,
                     showUpdateBoost: showUpdateBoost,
-                  )
-                else ...[
+                  ),
+                  const SizedBox(height: 14),
+                  _buildRewardsCard(context, l, state),
+                ] else ...[
                   _buildPassportCard(
                     context,
                     l,
@@ -748,10 +750,10 @@ class _GitHubCommunityPageState extends ConsumerState<GitHubCommunityPage> {
     AppLocalizations l,
     GitHubCommunityState state,
   ) {
-    final profile = state.profile!;
+    final profile = state.honorProfile;
     final notifier = ref.read(githubCommunityProvider.notifier);
     final skinsEnabled = ref.watch(headerSkinsEnabledProvider);
-    final unlockedCount = profile.unlockedCommunitySkinIds.length;
+    final unlockedCount = state.unlockedCommunitySkinIds.length;
 
     return BeeSurface(
       key: const ValueKey('github-rewards-card'),

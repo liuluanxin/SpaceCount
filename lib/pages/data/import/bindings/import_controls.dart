@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -25,14 +26,6 @@ class _ImportControlsState extends ConsumerState<ImportControls> {
   double? _readProgress; // 0~1
   bool _cancelRead = false;
   BillSourceType _billType = BillSourceType.generic; // 默认通用CSV
-
-  @override
-  void initState() {
-    super.initState();
-    // 访问一次平台通道，促使插件在部分场景下完成注册（修复热重载后 MissingPluginException 的偶现）
-    // ignore: unawaited_futures
-    FilePicker.platform.clearTemporaryFiles();
-  }
 
   @override
   void dispose() {
@@ -135,11 +128,16 @@ class _ImportControlsState extends ConsumerState<ImportControls> {
 
   Future<void> _pickFile() async {
     try {
+      // 先清掉上一次缓存，并等清理结束，避免刚选中的文件被异步删掉。
+      try {
+        await FilePicker.platform.clearTemporaryFiles();
+      } catch (_) {}
       final res = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['csv', 'tsv', 'txt', 'xlsx'],
         allowMultiple: false,
-        withData: true, // iOS 模拟器/沙盒下读取 bytes
+        // 手机端走缓存路径读取。withData 会再把整文件读进内存，选完文件后容易在“读取文件中”被系统杀掉。
+        withData: kIsWeb,
       );
       if (!context.mounted) return;
       if (res != null && res.files.isNotEmpty) {
@@ -148,7 +146,7 @@ class _ImportControlsState extends ConsumerState<ImportControls> {
         await _onImport();
         if (!context.mounted) return;
       }
-    } on Exception catch (e) {
+    } catch (e) {
       if (!mounted) return;
       showBeeToast(context,
           AppLocalizations.of(context).importFileOpenError(e.toString()),
@@ -182,11 +180,7 @@ class _ImportControlsState extends ConsumerState<ImportControls> {
             return XlsxReader.convertXlsxToCSV(bytes);
           } catch (e) {
             if (mounted) {
-              showBeeToast(
-                  context,
-                  AppLocalizations.of(context)
-                      .importFileOpenError(e.toString()),
-                  tone: BeeTone.error);
+              showBeeToast(context, _readErrorText(e), tone: BeeTone.error);
             }
             return '';
           }
@@ -207,12 +201,23 @@ class _ImportControlsState extends ConsumerState<ImportControls> {
           _reading = false;
           _readProgress = null;
         });
-        showBeeToast(context,
-            AppLocalizations.of(context).importFileOpenError(e.toString()),
-            tone: BeeTone.error);
+        showBeeToast(context, _readErrorText(e), tone: BeeTone.error);
       }
       return '';
     }
+  }
+
+  String _readErrorText(Object error) {
+    final l = AppLocalizations.of(context);
+    if (error is ImportFileException) {
+      switch (error.problem) {
+        case ImportFileProblem.tooLarge:
+          return l.importFileTooLarge(FileReaderService.maxImportMegabytes);
+        case ImportFileProblem.archive:
+          return l.importFileIsArchive;
+      }
+    }
+    return l.importFileReadError(error.toString());
   }
 }
 
