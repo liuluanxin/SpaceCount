@@ -76,7 +76,7 @@ String? detectBankName(String text) {
   if (source.trim().isEmpty) return null;
   final hits = <String>{};
   for (final entry in _bankAliases.entries) {
-    if (entry.value.any((alias) => source.contains(alias.toLowerCase()))) {
+    if (entry.value.any((alias) => _aliasHit(source, alias))) {
       hits.add(entry.key);
     }
   }
@@ -144,6 +144,16 @@ double? statementEndingBalance({
 String formatImportBatchTime(DateTime time) {
   String two(int value) => value.toString().padLeft(2, '0');
   return '${two(time.month)}-${two(time.day)} ${two(time.hour)}:${two(time.minute)}';
+}
+
+bool _aliasHit(String source, String alias) {
+  final needle = alias.toLowerCase();
+  if (RegExp(r'^[a-z0-9]+$').hasMatch(needle)) {
+    return RegExp(
+      '(?:^|[^a-z0-9])${RegExp.escape(needle)}(?:[^a-z0-9]|\$)',
+    ).hasMatch(source);
+  }
+  return source.contains(needle);
 }
 
 double? _parseAmount(String raw) {

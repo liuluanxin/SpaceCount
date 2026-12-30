@@ -17,6 +17,8 @@ Account _account(int id, String name, {String? bankName}) => Account(
 void main() {
   test('PDF 前言能识别银行，并且只匹配一个账户', () {
     expect(detectBankName('中国工商银行 账户明细'), '工商银行');
+    expect(detectBankName('交通银行个人客户交易清单 BocomPersonalAccountDetails'), '交通银行');
+    expect(detectBankName('中国银行 交易明细'), '中国银行');
     expect(detectBankName('招商银行 交易明细 工商银行'), isNull);
     final matched = matchBankAccount('工商银行', [
       _account(1, '工商银行'),
@@ -38,11 +40,11 @@ void main() {
       hasHeader: true,
       rows: const [
         ['日期', '类型', '金额', '分类', '备注', '余额'],
-        ['2026-01-02 09:00:00', '支出', '12.00', '网上支付', '示例', '960.65'],
-        ['2026-01-01 08:34:05', '支出', '23.60', '网上支付', '示例', '972.65'],
+        ['2026-01-02 09:00:00', '支出', '12.00', '网上支付', '示例', '1,200.00'],
+        ['2026-01-01 08:34:05', '支出', '23.60', '网上支付', '示例', '1,223.60'],
       ],
     );
-    expect(balance, 960.65);
+    expect(balance, 1200.00);
   });
 
   test('银行流水改写表会识别为银行流水来源', () {

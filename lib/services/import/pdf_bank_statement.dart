@@ -1,14 +1,10 @@
-import 'import_overlap.dart';
-
 /// 把银行流水 PDF 还原出的表格整理成现有导入页能映射的列。
 List<List<String>> normalizePdfBillTable(List<List<String>> rows) {
   if (rows.isEmpty) return rows;
   var table = [
     for (final row in rows) [...row],
   ];
-  if (table.length > 1 && _looksLikeEnglishBankHeader(table[1])) {
-    table = [table.first, ...table.skip(2)];
-  }
+  table = _dropBankNoiseRows(table);
   table = _mergeWrappedBankRows(table);
   if (!_isBankStatementHeader(table.first)) return table;
   return _rewriteBankStatement(table);
@@ -30,8 +26,38 @@ bool _isBankStatementHeader(List<String> header) {
 }
 
 bool _looksLikeEnglishBankHeader(List<String> row) {
-  final text = row.join(' ').toLowerCase();
-  return text.contains('serial') && text.contains('trans date');
+  final text = row.join(' ').toLowerCase().replaceAll(RegExp(r'\s+'), '');
+  return text.contains('serial') && text.contains('transdate');
+}
+
+bool _looksLikeBankFooter(List<String> row) {
+  final text = row.join('');
+  return _hasAny(text, const [
+    '打印完毕',
+    '打印完畢',
+    '发生额汇总',
+    '發生額匯總',
+    '借方发生额',
+    '贷方发生额',
+    '借方發生額',
+    '貸方發生額',
+    '扫码验真',
+    '掃碼驗真',
+  ]);
+}
+
+List<List<String>> _dropBankNoiseRows(List<List<String>> rows) {
+  if (rows.isEmpty) return rows;
+  final headerIndex = rows.indexWhere(_isBankStatementHeader);
+  if (headerIndex < 0) return rows;
+  return [
+    rows[headerIndex],
+    for (final row in rows.skip(headerIndex + 1))
+      if (!_looksLikeEnglishBankHeader(row) &&
+          !_looksLikeBankFooter(row) &&
+          !looksLikeRepeatedBankHeader(row))
+        row,
+  ];
 }
 
 List<List<String>> _mergeWrappedBankRows(List<List<String>> rows) {
@@ -39,11 +65,22 @@ List<List<String>> _mergeWrappedBankRows(List<List<String>> rows) {
   final merged = <List<String>>[rows.first];
   final summaryIndex = _columnIndex(rows.first, const ['摘要']);
   for (final row in rows.skip(1)) {
-    if (_looksLikeEnglishBankHeader(row) || _rowHasDate(row) || merged.length == 1) {
+    if (_rowHasDate(row) || merged.length == 1) {
       merged.add([...row]);
       continue;
     }
     final previous = merged.last;
+    if (!_rowHasDate(previous)) continue;
+    if (row.length == previous.length) {
+      for (var i = 0; i < row.length; i++) {
+        final extra = row[i].trim();
+        if (extra.isEmpty) continue;
+        previous[i] = previous[i].trim().isEmpty
+            ? extra
+            : '${previous[i].trim()}$extra';
+      }
+      continue;
+    }
     final extra = row.where((cell) => cell.trim().isNotEmpty).join('');
     if (extra.isEmpty) continue;
     final index = summaryIndex >= 0 && summaryIndex < previous.length
@@ -66,6 +103,7 @@ List<List<String>> _rewriteBankStatement(List<List<String>> table) {
   final flagIndex = _columnIndex(header, const ['借贷状态', '借貸狀態']);
   final amountIndex = _columnIndex(header, const ['交易金额', '交易金額']);
   final payeeIndex = _columnIndex(header, const ['对方户名', '對方戶名']);
+  final placeIndex = _columnIndex(header, const ['交易地点', '交易地點']);
   final summaryIndex = _columnIndex(header, const ['摘要']);
   final balanceIndex = _columnIndex(header, const ['余额', '餘額']);
   return [
@@ -75,10 +113,14 @@ List<List<String>> _rewriteBankStatement(List<List<String>> table) {
         [
           _combineDateTime(_cell(row, dateIndex), _cell(row, timeIndex)),
           _bankType(_cell(row, flagIndex)),
-          _cell(row, amountIndex),
+          _plainAmount(_cell(row, amountIndex)),
           _cell(row, typeIndex),
-          _bankNote(_cell(row, payeeIndex), _cell(row, summaryIndex)),
-          _cell(row, balanceIndex),
+          _bankNote(
+            _cell(row, payeeIndex),
+            _cell(row, placeIndex),
+            _cell(row, summaryIndex),
+          ),
+          _plainAmount(_cell(row, balanceIndex)),
         ],
   ];
 }
@@ -100,13 +142,22 @@ String _bankType(String flag) {
   return flag;
 }
 
-String _bankNote(String payee, String summary) {
-  if (payee.isEmpty) return summary;
-  if (!looksLikePaymentChannel(payee) && looksLikePaymentChannel(summary)) {
-    return '$payee $summary';
+String _bankNote(String payee, String place, String summary) {
+  final parts = <String>[];
+  void add(String value) {
+    final text = value.trim();
+    if (text.isEmpty) return;
+    if (parts.any((part) => part == text || part.contains(text))) return;
+    parts.add(text);
   }
-  return payee;
+
+  add(summary);
+  add(payee);
+  if (parts.isEmpty) add(place);
+  return parts.join(' ');
 }
+
+String _plainAmount(String raw) => raw.replaceAll(',', '').trim();
 
 int _columnIndex(List<String> header, List<String> names) {
   return header.indexWhere((cell) => names.any(cell.contains));
