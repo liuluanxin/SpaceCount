@@ -1387,6 +1387,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String importSkippedDuplicates(int count) {
+    return '跳过 $count 条已存在的重复记录';
+  }
+
+  @override
   String importTransactionFailed(Object error) {
     return '导入失败，已回滚所有更改：$error';
   }
@@ -3064,6 +3069,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mineImportCompleteAllSuccess => '全部成功';
 
   @override
+  String mineImportCompleteSkipped(int ok, int skipped) {
+    return '成功 $ok 条，跳过 $skipped 条';
+  }
+
+  @override
   String get mineCheckUpdateDetecting => '检测更新中...';
 
   @override
@@ -4735,6 +4745,57 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autoScreenshotBillingTitle => '截图自动记账';
+
+  @override
+  String get floatBillTitle => '小悬浮记账';
+
+  @override
+  String get floatBillFeatureDescription =>
+      '截图支付页面后仍可自动记账。另外可以打开小悬浮，在账单页双击按钮，直接记下当前屏幕上的账单。';
+
+  @override
+  String get floatBillOnStatus => '已开启，双击记录当前页';
+
+  @override
+  String get floatBillOffStatus => '已关闭';
+
+  @override
+  String get floatBillEnabled => '小悬浮记账已开启';
+
+  @override
+  String get floatBillDisabled => '小悬浮记账已关闭';
+
+  @override
+  String get floatBillButton => '双击\n记账';
+
+  @override
+  String get floatBillTapAgain => '再点一次即可记录当前页';
+
+  @override
+  String get floatBillRecognizing => '正在识别当前页面…';
+
+  @override
+  String get floatBillPermissionMissing => '需要打开悬浮窗和截屏权限，这次没有记账';
+
+  @override
+  String floatBillSaved(int count) {
+    return '已记下当前页 $count 笔';
+  }
+
+  @override
+  String get floatBillAlreadySaved => '这些账单已经记过，没有重复写入';
+
+  @override
+  String get floatBillNoBill => '当前页面没有识别到账单';
+
+  @override
+  String get floatBillFailed => '这次没有记下账单，请稍后重试';
+
+  @override
+  String get floatBillNotificationTitle => '小悬浮记账';
+
+  @override
+  String get floatBillNotificationBody => '双击按钮记录当前页账单';
 
   @override
   String get featureDescription => '功能说明';
@@ -12662,6 +12723,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String importSkippedDuplicates(int count) {
+    return '跳過 $count 條已存在的重複記錄';
+  }
+
+  @override
   String importTransactionFailed(Object error) {
     return '匯入失敗，已回滾所有更改：$error';
   }
@@ -14339,6 +14405,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get mineImportCompleteAllSuccess => '全部成功';
 
   @override
+  String mineImportCompleteSkipped(int ok, int skipped) {
+    return '成功 $ok 條，跳過 $skipped 條';
+  }
+
+  @override
   String get mineCheckUpdateDetecting => '檢測更新中...';
 
   @override
@@ -16011,6 +16082,57 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get autoScreenshotBillingTitle => '截圖自動記帳';
+
+  @override
+  String get floatBillTitle => '小懸浮記帳';
+
+  @override
+  String get floatBillFeatureDescription =>
+      '截圖支付頁面後仍可自動記帳。另外可以打開小懸浮，在帳單頁雙擊按鈕，直接記下目前螢幕上的帳單。';
+
+  @override
+  String get floatBillOnStatus => '已開啟，雙擊記錄目前頁';
+
+  @override
+  String get floatBillOffStatus => '已關閉';
+
+  @override
+  String get floatBillEnabled => '小懸浮記帳已開啟';
+
+  @override
+  String get floatBillDisabled => '小懸浮記帳已關閉';
+
+  @override
+  String get floatBillButton => '雙擊\n記帳';
+
+  @override
+  String get floatBillTapAgain => '再點一次即可記錄目前頁';
+
+  @override
+  String get floatBillRecognizing => '正在辨識目前頁面…';
+
+  @override
+  String get floatBillPermissionMissing => '需要打開懸浮窗和截屏權限，這次沒有記帳';
+
+  @override
+  String floatBillSaved(int count) {
+    return '已記下目前頁 $count 筆';
+  }
+
+  @override
+  String get floatBillAlreadySaved => '這些帳單已經記過，沒有重複寫入';
+
+  @override
+  String get floatBillNoBill => '目前頁面沒有辨識到帳單';
+
+  @override
+  String get floatBillFailed => '這次沒有記下帳單，請稍後重試';
+
+  @override
+  String get floatBillNotificationTitle => '小懸浮記帳';
+
+  @override
+  String get floatBillNotificationBody => '雙擊按鈕記錄目前頁帳單';
 
   @override
   String get featureDescription => '功能說明';

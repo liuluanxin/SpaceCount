@@ -2573,6 +2573,12 @@ abstract class AppLocalizations {
   /// **'Skipped {count} non-transaction records (debts, etc.)'**
   String importSkippedNonTransactionTypes(int count);
 
+  /// No description provided for @importSkippedDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {count} records that already exist'**
+  String importSkippedDuplicates(int count);
+
   /// No description provided for @importTransactionFailed.
   ///
   /// In en, this message translates to:
@@ -5719,6 +5725,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All Success'**
   String get mineImportCompleteAllSuccess;
+
+  /// No description provided for @mineImportCompleteSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Succeeded {ok}, skipped {skipped}'**
+  String mineImportCompleteSkipped(int ok, int skipped);
 
   /// No description provided for @mineCheckUpdateDetecting.
   ///
@@ -8906,6 +8918,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Auto Screenshot Billing'**
   String get autoScreenshotBillingTitle;
+
+  /// No description provided for @floatBillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating bill button'**
+  String get floatBillTitle;
+
+  /// No description provided for @floatBillFeatureDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot billing still works. You can also turn on the small floating button and double-tap it on a bill page to record the bills on the current screen.'**
+  String get floatBillFeatureDescription;
+
+  /// No description provided for @floatBillOnStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Double-tap to record this page'**
+  String get floatBillOnStatus;
+
+  /// No description provided for @floatBillOffStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get floatBillOffStatus;
+
+  /// No description provided for @floatBillEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating bill button turned on'**
+  String get floatBillEnabled;
+
+  /// No description provided for @floatBillDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating bill button turned off'**
+  String get floatBillDisabled;
+
+  /// No description provided for @floatBillButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Double\ntap'**
+  String get floatBillButton;
+
+  /// No description provided for @floatBillTapAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap again to record this page'**
+  String get floatBillTapAgain;
+
+  /// No description provided for @floatBillRecognizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the current page…'**
+  String get floatBillRecognizing;
+
+  /// No description provided for @floatBillPermissionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlay and screen capture permission are required. Nothing was saved.'**
+  String get floatBillPermissionMissing;
+
+  /// No description provided for @floatBillSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {count} bills from this page'**
+  String floatBillSaved(int count);
+
+  /// No description provided for @floatBillAlreadySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'These bills were already saved'**
+  String get floatBillAlreadySaved;
+
+  /// No description provided for @floatBillNoBill.
+  ///
+  /// In en, this message translates to:
+  /// **'No bills found on this page'**
+  String get floatBillNoBill;
+
+  /// No description provided for @floatBillFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was saved. Try again.'**
+  String get floatBillFailed;
+
+  /// No description provided for @floatBillNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating bill button'**
+  String get floatBillNotificationTitle;
+
+  /// No description provided for @floatBillNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap the button to record this page'**
+  String get floatBillNotificationBody;
 
   /// No description provided for @featureDescription.
   ///

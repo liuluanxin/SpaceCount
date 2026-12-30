@@ -23,15 +23,18 @@ class MainActivity: FlutterFragmentActivity() {
     private val CHANNEL = "notification_channel"
     private val INSTALL_CHANNEL = "com.tntlikely.beecount/install"
     private val SCREENSHOT_CHANNEL = "com.tntlikely.beecount/screenshot"
+    private val FLOAT_BILL_CHANNEL = "com.tntlikely.beecount/float_bill"
     private val LOGGER_CHANNEL = "com.beecount.logger"
     private val SHARE_CHANNEL = "com.tntlikely.beecount/share"
 
     private var screenshotObserver: ScreenshotObserver? = null
+    private var pendingFloatCapturePath: String? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         handleNotificationIntent(intent)
         handleSharedImage(intent)
+        pendingFloatCapturePath = intent?.getStringExtra("float_capture_path")
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -39,6 +42,7 @@ class MainActivity: FlutterFragmentActivity() {
         setIntent(intent) // 重要：更新当前intent
         handleNotificationIntent(intent)
         handleSharedImage(intent)
+        intent.getStringExtra("float_capture_path")?.let { deliverFloatCapture(it) }
     }
 
     override fun onResume() {
@@ -173,6 +177,36 @@ class MainActivity: FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        FloatBillBridge.messenger = flutterEngine.dartExecutor.binaryMessenger
+        pendingFloatCapturePath?.let {
+            pendingFloatCapturePath = null
+            deliverFloatCapture(it)
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FLOAT_BILL_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "enable" -> FloatBillBridge.beginEnable(this, result, call.arguments as? Map<*, *>)
+                "restore" -> {
+                    FloatBillService.rememberStrings(this, call.arguments as? Map<*, *>)
+                    if (android.provider.Settings.canDrawOverlays(this)) {
+                        FloatBillService.start(this)
+                        result.success(true)
+                    } else {
+                        result.success(false)
+                    }
+                }
+                "disable" -> {
+                    FloatBillService.stop(this)
+                    result.success(true)
+                }
+                "showResult" -> {
+                    val text = call.arguments as? String
+                    if (!text.isNullOrBlank()) FloatBillService.showResult(text)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
 
         // 截图监听的MethodChannel
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SCREENSHOT_CHANNEL).setMethodCallHandler { call, result ->
@@ -552,6 +586,13 @@ class MainActivity: FlutterFragmentActivity() {
         LoggerPlugin.info("MainActivity", "ContentObserver 已注册到 MediaStore")
     }
 
+    private fun deliverFloatCapture(path: String) {
+        val messenger = FloatBillBridge.messenger ?: return
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            MethodChannel(messenger, FLOAT_BILL_CHANNEL).invokeMethod("onCaptured", path)
+        }, 1200)
+    }
+
     private fun stopScreenshotObserver() {
         try {
             // 停止ContentObserver
@@ -568,6 +609,7 @@ class MainActivity: FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        FloatBillBridge.messenger = null
         super.onDestroy()
         stopScreenshotObserver()
     }

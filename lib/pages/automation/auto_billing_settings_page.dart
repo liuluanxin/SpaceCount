@@ -27,7 +27,9 @@ class AndroidAutoBillingPage extends ConsumerStatefulWidget {
 class _AndroidAutoBillingPageState extends ConsumerState<AndroidAutoBillingPage>
     with WidgetsBindingObserver {
   late AutoBillingAndroidActions _actions;
-  bool _isMonitorEnabled = false, _isBatteryOptimizationIgnored = false;
+  bool _isMonitorEnabled = false,
+      _isFloatEnabled = false,
+      _isBatteryOptimizationIgnored = false;
   bool _isLoading = true,
       _initialized = false,
       _changing = false,
@@ -67,6 +69,7 @@ class _AndroidAutoBillingPageState extends ConsumerState<AndroidAutoBillingPage>
     });
     try {
       final enabled = await _actions.isEnabled();
+      final floatEnabled = await _actions.isFloatEnabled();
       Map<String, dynamic>? battery;
       Object? batteryError;
       try {
@@ -77,6 +80,7 @@ class _AndroidAutoBillingPageState extends ConsumerState<AndroidAutoBillingPage>
       if (!mounted || request != _statusRequest) return;
       setState(() {
         _isMonitorEnabled = enabled;
+        _isFloatEnabled = floatEnabled;
         _isBatteryOptimizationIgnored = battery?['isIgnoring'] == true;
         _batteryError = batteryError;
         _isLoading = false;
@@ -117,6 +121,38 @@ class _AndroidAutoBillingPageState extends ConsumerState<AndroidAutoBillingPage>
         showBeeToast(
             context, '${value ? l.enableFailed : l.disableFailed}: $error',
             duration: const Duration(seconds: 3), tone: BeeTone.error);
+      }
+    } finally {
+      if (mounted) setState(() => _changing = false);
+    }
+  }
+
+  Future<void> _toggleFloat(bool value) async {
+    if (_changing || _isLoading || _loadError != null) return;
+    final l = AppLocalizations.of(context);
+    setState(() => _changing = true);
+    try {
+      if (value) {
+        final started = await _actions.enableFloat();
+        if (!mounted) return;
+        if (!started) {
+          showBeeToast(context, l.floatBillPermissionMissing,
+              tone: BeeTone.warning);
+          return;
+        }
+      } else {
+        await _actions.disableFloat();
+      }
+      if (!mounted) return;
+      ++_statusRequest;
+      setState(() => _isFloatEnabled = value);
+      showBeeToast(
+          context, value ? l.floatBillEnabled : l.floatBillDisabled,
+          tone: BeeTone.success);
+    } catch (error) {
+      if (mounted) {
+        showBeeToast(context, l.floatBillPermissionMissing,
+            duration: const Duration(seconds: 3), tone: BeeTone.warning);
       }
     } finally {
       if (mounted) setState(() => _changing = false);
@@ -189,7 +225,7 @@ class _AndroidAutoBillingPageState extends ConsumerState<AndroidAutoBillingPage>
               child: BeePageBody(children: [
             BeeAutoBillingInfoCard(
                 title: l.featureDescription,
-                description: l.featureDescriptionContent),
+                description: l.floatBillFeatureDescription),
             if (_loadError != null)
               BeeSurface(
                   child: Column(
@@ -212,6 +248,18 @@ class _AndroidAutoBillingPageState extends ConsumerState<AndroidAutoBillingPage>
                 enabled: _isMonitorEnabled,
                 busy: _isLoading || _changing,
                 onChanged: _loadError == null ? _toggleMonitor : null),
+            if (!const bool.fromEnvironment('GOOGLE_PLAY'))
+              BeeAutoBillingMonitorCard(
+                  toggleKey: const ValueKey('float-bill-monitor'),
+                  title: l.floatBillTitle,
+                  status: _isLoading
+                      ? ''
+                      : _isFloatEnabled
+                          ? l.floatBillOnStatus
+                          : l.floatBillOffStatus,
+                  enabled: _isFloatEnabled,
+                  busy: _isLoading || _changing,
+                  onChanged: _loadError == null ? _toggleFloat : null),
             BeeAutoBillingBatteryCard(
                 title: l.autoBillingBatteryTitle,
                 status: _batteryError != null

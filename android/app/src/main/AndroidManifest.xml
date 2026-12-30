@@ -26,6 +26,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Required for foreground service notifications -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Required for apps targeting Android 14+ -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Required for requesting battery optimization exemption -->
@@ -74,6 +77,21 @@
                 <data android:scheme="beecount"/>
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".FloatCaptureActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <service
+            android:name=".FloatBillService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows a small button that records bills visible on the current screen after a double tap." />
+        </service>
 
         <!-- Image cropper activity -->
         <activity

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../../../services/platform/float_bill_service.dart';
 import '../../../../services/platform/screenshot_monitor_service.dart';
 import '../../../../utils/notification_android.dart';
 import '../../../../utils/notification_factory.dart';
@@ -20,6 +21,9 @@ abstract class AutoBillingAndroidActions {
   Future<void> enable();
   Future<void> disable();
   Future<bool> requestIgnoreBatteryOptimizations();
+  Future<bool> isFloatEnabled();
+  Future<bool> enableFloat();
+  Future<void> disableFloat();
   void dispose();
 }
 
@@ -31,8 +35,10 @@ final autoBillingAndroidActionsFactoryProvider =
 
 class _ProductionAndroidActions implements AutoBillingAndroidActions {
   _ProductionAndroidActions(ProviderContainer container)
-      : _monitor = ScreenshotMonitorService(container);
+      : _monitor = ScreenshotMonitorService(container),
+        _float = FloatBillService(container);
   final ScreenshotMonitorService _monitor;
+  final FloatBillService _float;
   AndroidNotificationUtil get _android =>
       NotificationFactory.getInstance() as AndroidNotificationUtil;
   @override
@@ -50,6 +56,12 @@ class _ProductionAndroidActions implements AutoBillingAndroidActions {
   @override
   Future<bool> requestIgnoreBatteryOptimizations() =>
       _android.requestIgnoreBatteryOptimizations();
+  @override
+  Future<bool> isFloatEnabled() => _float.isEnabled();
+  @override
+  Future<bool> enableFloat() => _float.enable();
+  @override
+  Future<void> disableFloat() => _float.disable();
   @override
   void dispose() => _monitor.dispose();
 }

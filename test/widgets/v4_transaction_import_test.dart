@@ -449,18 +449,19 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  scenario('未知类型跳过后显示详细结果并等待确认', (t) async {
+  scenario('不计收支记录也会导入账本并标记为不计入统计', (t) async {
     await chooseAndConfirm(t,
-        csv: '$_csv\n2026-10-21,不计收支,10,CNY,QA 餐饮,,QA 现金,,,跳过,,');
+        csv: '$_csv\n2026-10-21,不计收支,10,CNY,QA 餐饮,,QA 现金,,,余额宝收益,,');
     await t.tap(find.text(l.importStartImport));
     await flush(t);
     await t.tap(find.widgetWithText(FilledButton, l.importStartImport).last);
     await flush(t, cycles: 20);
-    expect(find.text(l.importCompleteTitle), findsOneWidget);
-    expect(find.textContaining(l.importSkippedNonTransactionTypes(1)),
-        findsOneWidget);
-    expect((await db.select(db.transactions).get()).length, 1);
-    await t.tap(find.text(l.commonConfirm));
+    final txs = await db.select(db.transactions).get();
+    expect(txs.length, 2);
+    final neutral = txs.singleWhere((tx) => tx.amount == 10);
+    expect(neutral.excludeFromStats, isTrue);
+    expect(neutral.type, 'income');
+    expect(neutral.note, '余额宝收益');
     await t.pump(const Duration(seconds: 6));
     await t.pumpAndSettle();
     expect(find.text('Open import'), findsOneWidget);

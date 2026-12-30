@@ -1405,6 +1405,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String importSkippedDuplicates(int count) {
+    return 'Skipped $count records that already exist';
+  }
+
+  @override
   String importTransactionFailed(Object error) {
     return '가져오기에 실패하여 모든 변경사항이 롤백되었습니다: $error';
   }
@@ -3091,6 +3096,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mineImportCompleteAllSuccess => '모두 성공';
+
+  @override
+  String mineImportCompleteSkipped(int ok, int skipped) {
+    return 'Succeeded $ok, skipped $skipped';
+  }
 
   @override
   String get mineCheckUpdateDetecting => '업데이트 확인 중...';
@@ -4805,6 +4815,59 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get autoScreenshotBillingTitle => '스크린샷 자동 기록';
+
+  @override
+  String get floatBillTitle => 'Floating bill button';
+
+  @override
+  String get floatBillFeatureDescription =>
+      'Screenshot billing still works. You can also turn on the small floating button and double-tap it on a bill page to record the bills on the current screen.';
+
+  @override
+  String get floatBillOnStatus => 'On. Double-tap to record this page';
+
+  @override
+  String get floatBillOffStatus => 'Off';
+
+  @override
+  String get floatBillEnabled => 'Floating bill button turned on';
+
+  @override
+  String get floatBillDisabled => 'Floating bill button turned off';
+
+  @override
+  String get floatBillButton => 'Double\ntap';
+
+  @override
+  String get floatBillTapAgain => 'Tap again to record this page';
+
+  @override
+  String get floatBillRecognizing => 'Reading the current page…';
+
+  @override
+  String get floatBillPermissionMissing =>
+      'Overlay and screen capture permission are required. Nothing was saved.';
+
+  @override
+  String floatBillSaved(int count) {
+    return 'Saved $count bills from this page';
+  }
+
+  @override
+  String get floatBillAlreadySaved => 'These bills were already saved';
+
+  @override
+  String get floatBillNoBill => 'No bills found on this page';
+
+  @override
+  String get floatBillFailed => 'Nothing was saved. Try again.';
+
+  @override
+  String get floatBillNotificationTitle => 'Floating bill button';
+
+  @override
+  String get floatBillNotificationBody =>
+      'Double-tap the button to record this page';
 
   @override
   String get featureDescription => '기능 설명';

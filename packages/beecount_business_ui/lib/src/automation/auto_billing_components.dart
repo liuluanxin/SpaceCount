@@ -26,15 +26,17 @@ class BeeAutoBillingMonitorCard extends StatelessWidget {
       required this.status,
       required this.enabled,
       required this.onChanged,
-      this.busy = false});
+      this.busy = false,
+      this.toggleKey = const ValueKey('auto-billing-monitor')});
   final String title, status;
   final bool enabled, busy;
+  final Key toggleKey;
   final ValueChanged<bool>? onChanged;
   @override
   Widget build(BuildContext context) => BeeSurface(
       padding: const EdgeInsets.all(6),
       child: BeeToggleRow(
-          key: const ValueKey('auto-billing-monitor'),
+          key: toggleKey,
           title: title,
           subtitle: status,
           leading: busy

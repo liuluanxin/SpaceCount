@@ -74,6 +74,24 @@ class FakeAndroidActions implements AutoBillingAndroidActions {
     return true;
   }
 
+  bool floatEnabled = false, floatGranted = true;
+  int floatEnables = 0, floatDisables = 0;
+  @override
+  Future<bool> isFloatEnabled() async => floatEnabled;
+  @override
+  Future<bool> enableFloat() async {
+    floatEnables++;
+    if (!floatGranted) return false;
+    floatEnabled = true;
+    return true;
+  }
+
+  @override
+  Future<void> disableFloat() async {
+    floatDisables++;
+    floatEnabled = false;
+  }
+
   @override
   void dispose() {
     disposals++;
@@ -132,7 +150,11 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
 }
 
 Finder get monitor => find.descendant(
-    of: find.byType(BeeAutoBillingMonitorCard), matching: find.byType(Switch));
+    of: find.byKey(const ValueKey('auto-billing-monitor')),
+    matching: find.byType(Switch));
+Finder get floatMonitor => find.descendant(
+    of: find.byKey(const ValueKey('float-bill-monitor')),
+    matching: find.byType(Switch));
 Future<void> finish(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(seconds: 4));
@@ -219,7 +241,7 @@ void main() {
     expect(actions.reads, 1);
     expect(actions.permissionRequests, 0);
     expect(actions.enables, 0);
-    await reveal(tester, find.byType(BeeAutoBillingMonitorCard));
+    await reveal(tester, find.byKey(const ValueKey('auto-billing-monitor')));
     await tester.tap(monitor);
     await tester.pumpAndSettle();
     expect(actions.permissionRequests, 1);
@@ -237,7 +259,7 @@ void main() {
     final actions = FakeAndroidActions()..granted = false;
     await tester.pumpWidget(host(android: actions));
     await tester.pumpAndSettle();
-    await reveal(tester, find.byType(BeeAutoBillingMonitorCard));
+    await reveal(tester, find.byKey(const ValueKey('auto-billing-monitor')));
     await tester.tap(monitor);
     await tester.pumpAndSettle();
     expect(actions.enables, 0);
@@ -264,7 +286,7 @@ void main() {
       }
       await tester.pumpWidget(host(android: actions));
       await tester.pumpAndSettle();
-      await reveal(tester, find.byType(BeeAutoBillingMonitorCard));
+      await reveal(tester, find.byKey(const ValueKey('auto-billing-monitor')));
       await tester.tap(monitor);
       await tester.pumpAndSettle();
       expect(tester.widget<Switch>(monitor).value, startingEnabled);
@@ -278,7 +300,7 @@ void main() {
     final actions = FakeAndroidActions()..pendingEnable = Completer<void>();
     await tester.pumpWidget(host(android: actions));
     await tester.pumpAndSettle();
-    await reveal(tester, find.byType(BeeAutoBillingMonitorCard));
+    await reveal(tester, find.byKey(const ValueKey('auto-billing-monitor')));
     await tester.tap(monitor);
     await tester.pump();
     expect(actions.enables, 1);
@@ -305,7 +327,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    await reveal(tester, find.byType(BeeAutoBillingMonitorCard));
+    await reveal(tester, find.byKey(const ValueKey('auto-billing-monitor')));
     expect(tester.widget<Switch>(monitor).value, isTrue);
     expect(actions.permissionRequests, 0);
     expect(actions.enables, 0);
@@ -316,7 +338,7 @@ void main() {
     final actions = FakeAndroidActions()..pendingPermission = Completer<bool>();
     await tester.pumpWidget(host(android: actions));
     await tester.pumpAndSettle();
-    await reveal(tester, find.byType(BeeAutoBillingMonitorCard));
+    await reveal(tester, find.byKey(const ValueKey('auto-billing-monitor')));
     await tester.tap(monitor);
     await tester.pump();
     await tester.pumpWidget(const SizedBox.shrink());
@@ -463,6 +485,24 @@ void main() {
     actions.pending!.complete(false);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('float bill switch enables and disables without touching screenshot monitor',
+      (tester) async {
+    final actions = FakeAndroidActions();
+    await tester.pumpWidget(host(android: actions));
+    await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const ValueKey('float-bill-monitor')));
+    expect(find.text('Floating bill button'), findsOneWidget);
+    await tester.tap(floatMonitor);
+    await tester.pumpAndSettle();
+    expect(actions.floatEnables, 1);
+    expect(actions.enables, 0);
+    expect(tester.widget<Switch>(floatMonitor).value, isTrue);
+    await tester.tap(floatMonitor);
+    await tester.pumpAndSettle();
+    expect(actions.floatDisables, 1);
+    expect(tester.widget<Switch>(floatMonitor).value, isFalse);
+    await finish(tester);
   });
   testWidgets('pure cards support 320px English text at 1.4 scale',
       (tester) async {

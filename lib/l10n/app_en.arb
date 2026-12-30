@@ -826,6 +826,14 @@
       }
     }
   },
+  "importSkippedDuplicates": "Skipped {count} records that already exist",
+  "@importSkippedDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importTransactionFailed": "Import failed, all changes have been rolled back: {error}",
   "importFileOpenError": "Unable to open file picker: {error}",
   "importFileReadError": "Unable to read the bill file: {error}",
@@ -1492,6 +1500,17 @@
     }
   },
   "mineImportCompleteAllSuccess": "All Success",
+  "mineImportCompleteSkipped": "Succeeded {ok}, skipped {skipped}",
+  "@mineImportCompleteSkipped": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
   "mineCheckUpdateDetecting": "Checking update...",
   "mineCheckUpdateSubtitleDetecting": "Checking for latest version",
   "mineUpdateDownloadTitle": "Download Update",
@@ -2260,6 +2279,27 @@
   "autoScreenshotBilling": "Auto Screenshot Billing",
   "autoScreenshotBillingDesc": "Auto-recognize payment info from screenshots",
   "autoScreenshotBillingTitle": "Auto Screenshot Billing",
+  "floatBillTitle": "Floating bill button",
+  "floatBillFeatureDescription": "Screenshot billing still works. You can also turn on the small floating button and double-tap it on a bill page to record the bills on the current screen.",
+  "floatBillOnStatus": "On. Double-tap to record this page",
+  "floatBillOffStatus": "Off",
+  "floatBillEnabled": "Floating bill button turned on",
+  "floatBillDisabled": "Floating bill button turned off",
+  "floatBillButton": "Double\ntap",
+  "floatBillTapAgain": "Tap again to record this page",
+  "floatBillRecognizing": "Reading the current page…",
+  "floatBillPermissionMissing": "Overlay and screen capture permission are required. Nothing was saved.",
+  "floatBillSaved": "Saved {count} bills from this page",
+  "@floatBillSaved": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "floatBillAlreadySaved": "These bills were already saved",
+  "floatBillNoBill": "No bills found on this page",
+  "floatBillFailed": "Nothing was saved. Try again.",
+  "floatBillNotificationTitle": "Floating bill button",
+  "floatBillNotificationBody": "Double-tap the button to record this page",
   "featureDescription": "Feature Description",
   "featureDescriptionContent": "After taking a screenshot of payment page, the system will automatically recognize amount and merchant info, and create expense record.\n\n⚡ Recognition speed: 2-3 seconds (may be longer on some devices)\n🤖 Smart category matching\n📝 Auto-fill notes\n\n⚠️ Note:\n• Different devices have different screenshot save speeds, delay may be 5-10 seconds\n• May not work on some devices, depending on system implementation\n• Recognized screenshots will be skipped automatically\n• Due to Android Scoped Storage restrictions (Android 10+), apps cannot delete system screenshots. Manual cleanup required",
   "autoBilling": "Auto Billing",

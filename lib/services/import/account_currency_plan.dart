@@ -84,6 +84,7 @@ AccountCurrencyPlan planExternalAccountCurrencies(
       tagNames: tx.tagNames,
       attachments: tx.attachments,
       syncId: tx.syncId,
+      excludeFromStats: tx.excludeFromStats,
     );
   }).toList();
   return AccountCurrencyPlan(

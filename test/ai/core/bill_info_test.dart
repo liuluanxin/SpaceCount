@@ -253,6 +253,16 @@ void main() {
     });
   });
 
+  test('不计收支会保留标记，并按金额方向判断收支', () {
+    final bill = BillInfo.fromJson({
+      'amount': 3.21,
+      'note': '余额宝收益',
+      'type': '不计收支',
+    });
+    expect(bill.excludeFromStats, isTrue);
+    expect(bill.type, BillType.income);
+  });
+
   group('BillInfo.isComplete', () {
     test('amount + time 都有 → true', () {
       final bill = BillInfo(

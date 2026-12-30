@@ -3,6 +3,7 @@ import '../data/db.dart';
 import '../data/repositories/base_repository.dart';
 import '../data/repositories/transaction_repository.dart' show BatchAttachmentData;
 import 'currency/rate_math.dart';
+import 'import/import_duplicate.dart';
 import 'system/logger_service.dart';
 
 /// 统一的数据导入服务
@@ -102,6 +103,8 @@ class ImportTransaction {
   final String? syncId; // 跨设备同步唯一标识
   /// v30 多币种:CSV 币种列(反馈10)。null → 账户币种/账本本位币兜底。
   final String? currencyCode;
+  /// 不计收支。支付宝「不计收支」等中性记录导入后仍显示，但不进入收支统计。
+  final bool excludeFromStats;
 
   const ImportTransaction({
     required this.type,
@@ -118,6 +121,7 @@ class ImportTransaction {
     this.categoryId,
     this.attachments,
     this.syncId,
+    this.excludeFromStats = false,
   });
 }
 
@@ -147,10 +151,12 @@ class ImportData {
 class ImportResult {
   final int inserted;
   final int failed;
+  final int skippedDuplicates;
 
   const ImportResult({
     required this.inserted,
     required this.failed,
+    this.skippedDuplicates = 0,
   });
 }
 
@@ -182,6 +188,7 @@ class DataImportService {
     String defaultCurrency = 'CNY',
     void Function(int done, int total)? onProgress,
     bool recordChanges = true,
+    bool skipExistingDuplicates = false,
   }) async {
     // 1. 更新账本信息（如果提供）
     if (data.ledgerName != null || data.currency != null) {
@@ -207,11 +214,21 @@ class DataImportService {
     // 4. 导入标签
     final tagNameToId = await importTags(repo, data.tags);
 
-    // 5. 导入交易
+    // 5. 导入交易。账单 CSV 再次导入时跳过当前账本里已有的相同流水；
+    // 云端 JSON 恢复仍按原样写入，避免把同步数据当成重复账单丢掉。
+    var transactions = data.transactions;
+    var skippedDuplicates = 0;
+    if (skipExistingDuplicates && transactions.isNotEmpty) {
+      final existing = await repo.getTransactionsByLedger(ledgerId);
+      final filtered = skipExistingImportDuplicates(transactions, existing);
+      transactions = filtered.kept;
+      skippedDuplicates = filtered.skipped;
+    }
+
     final result = await importTransactions(
       repo,
       ledgerId,
-      data.transactions,
+      transactions,
       accountNameToId: accountNameToId,
       categoryCache: categoryCache,
       tagNameToId: tagNameToId,
@@ -219,7 +236,11 @@ class DataImportService {
       recordChanges: recordChanges,
     );
 
-    return result;
+    return ImportResult(
+      inserted: result.inserted,
+      failed: result.failed,
+      skippedDuplicates: skippedDuplicates,
+    );
   }
 
   /// 导入账户(全局按名称去重)。public — sync_diff_service 也复用,避免维护两套。
@@ -600,6 +621,7 @@ class DataImportService {
         syncId: d.Value(tx.syncId),
         currencyCode: d.Value(txCurrency),
         nativeAmount: d.Value(txNative),
+        excludeFromStats: d.Value(tx.excludeFromStats),
       );
 
       final indexInBatch = batchTx.length;

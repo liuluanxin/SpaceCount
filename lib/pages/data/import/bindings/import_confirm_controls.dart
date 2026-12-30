@@ -14,6 +14,7 @@ import '../../../../services/import/parsers/wechat_parser.dart';
 import '../../../../services/billing/post_processor.dart';
 import '../../../../services/data_import_service.dart';
 import '../../../../services/import/account_currency_plan.dart';
+import '../../../../services/import/import_bill_type.dart';
 import '../../../../utils/date_parser.dart';
 import 'import_source.dart';
 import '../../../shared/scaffold/widgets/page_scaffold.dart';
@@ -55,7 +56,8 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
     'attachments': null, // 附件文件名（逗号分隔）
   };
   bool importing = false;
-  int ok = 0, fail = 0, skipped = 0; // skipped: 跳过的非收支类型记录
+  int ok = 0, fail = 0, skipped = 0; // skipped: 非收支类型 + 已存在流水
+  int skippedDuplicates = 0;
   int step = 0; // 0: 字段映射, 1: 分类映射
   bool _cancelled = false;
   List<String> distinctCategories = [];
@@ -332,6 +334,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       importing = true;
       ok = 0;
       fail = 0;
+      skippedDuplicates = 0;
     });
     final repo = ref.read(repositoryProvider);
     final ledgerId = ref.read(currentLedgerIdProvider);
@@ -472,6 +475,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         ledgerId,
         importData,
         defaultCurrency: ledgerCurrency,
+        skipExistingDuplicates: true,
         onProgress: (processed, progressTotal) {
           done = processed;
           // 更新全局进度
@@ -489,7 +493,9 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
 
       ok = result.inserted;
       fail = result.failed;
-      skipped = skippedTypes.values.fold(0, (a, b) => a + b);
+      skippedDuplicates = result.skippedDuplicates;
+      skipped = skippedTypes.values.fold(0, (a, b) => a + b) +
+          skippedDuplicates;
       done = total;
 
       // 显式触发一次同步上推。SyncCoordinator 监听 local_changes 表已经会
@@ -571,6 +577,9 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
             skippedTypes.entries.map((e) => '${e.key}(${e.value})').join('、');
         message +=
             '\n${l10nToast.importSkippedNonTransactionTypes(typeSkipped)}\n$skippedList';
+      }
+      if (skippedDuplicates > 0) {
+        message += '\n${l10nToast.importSkippedDuplicates(skippedDuplicates)}';
       }
     }
 
@@ -685,39 +694,16 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         }
       }
 
-      // 解析类型用于分类收集
-      final typeRaw = getBy('type') ?? 'expense';
-      final typeStr = typeRaw.trim().toLowerCase();
-      String? type;
-      if (typeStr == '收入' ||
-          typeStr == '收' ||
-          typeStr == '入账' ||
-          typeStr == '进账' ||
-          typeStr == '入帳' ||
-          typeStr == '進帳' || // 繁体
-          typeStr == 'income' ||
-          typeStr == 'revenue' ||
-          typeStr == 'earning') {
-        type = 'income';
-      } else if (typeStr == '支出' ||
-          typeStr == '支' ||
-          typeStr == '出账' ||
-          typeStr == '消费' ||
-          typeStr == '花费' ||
-          typeStr == '出帳' ||
-          typeStr == '消費' ||
-          typeStr == '花費' || // 繁体
-          typeStr == 'expense' ||
-          typeStr == 'spending' ||
-          typeStr == 'expenditure') {
-        type = 'expense';
-      } else if (typeStr == '转账' || typeStr == '轉帳' || typeStr == 'transfer') {
-        // 添加繁体
-        type = 'transfer';
-      }
+      // 解析类型用于分类收集。不计收支和未知类型也导入，分类按解析后的收支方向创建。
+      final resolved = resolveImportBillType(
+        getBy('type'),
+        category: getBy('category'),
+        note: getBy('note'),
+      );
+      final type = resolved.type;
 
       // 收集分类信息（仅非转账）
-      if (type != null && type != 'transfer') {
+      if (type != 'transfer') {
         final categoryName = getBy('category');
         final subCategoryName = getBy('sub_category');
         final categoryIcon = getBy('category_icon');
@@ -729,7 +715,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
           categoryInfoMap.putIfAbsent(
               parentKey,
               () => (
-                    kind: type!,
+                    kind: type,
                     icon: categoryIcon,
                     parentName: null,
                   ));
@@ -737,7 +723,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
           categoryInfoMap.putIfAbsent(
               subKey,
               () => (
-                    kind: type!,
+                    kind: type,
                     icon: subCategoryIcon,
                     parentName: categoryName,
                   ));
@@ -749,7 +735,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
             categoryInfoMap.putIfAbsent(
                 key,
                 () => (
-                      kind: type!,
+                      kind: type,
                       icon: categoryIcon,
                       parentName: null,
                     ));
@@ -831,39 +817,13 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       final tagsStr = getBy('tags');
       final attachmentsStr = getBy('attachments');
 
-      // 类型识别
-      final typeStr = typeRaw.trim().toLowerCase();
-      String? type;
-      if (typeStr == '收入' ||
-          typeStr == '收' ||
-          typeStr == '入账' ||
-          typeStr == '进账' ||
-          typeStr == '入帳' ||
-          typeStr == '進帳' || // 繁体
-          typeStr == 'income' ||
-          typeStr == 'revenue' ||
-          typeStr == 'earning') {
-        type = 'income';
-      } else if (typeStr == '支出' ||
-          typeStr == '支' ||
-          typeStr == '出账' ||
-          typeStr == '消费' ||
-          typeStr == '花费' ||
-          typeStr == '出帳' ||
-          typeStr == '消費' ||
-          typeStr == '花費' || // 繁体
-          typeStr == 'expense' ||
-          typeStr == 'spending' ||
-          typeStr == 'expenditure') {
-        type = 'expense';
-      } else if (typeStr == '转账' || typeStr == '轉帳' || typeStr == 'transfer') {
-        // 添加繁体
-        type = 'transfer';
-      } else {
-        // 未识别的类型：记录并跳过
-        skippedTypes[typeRaw.trim()] = (skippedTypes[typeRaw.trim()] ?? 0) + 1;
-        continue;
-      }
+      // 类型识别。文件里的每一行都导入；不计收支和未知类型标成不计收支后仍写入账本。
+      final resolved = resolveImportBillType(
+        typeRaw,
+        category: categoryName,
+        note: note,
+      );
+      final type = resolved.type;
 
       // 金额解析
       final amountClean = (amountStr ?? '0').replaceAll(RegExp(r'[¥$,+-]'), '');
@@ -945,6 +905,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         toAccountName: type == 'transfer' ? toAccountName : null,
         tagNames: tagNames,
         attachments: attachments,
+        excludeFromStats: resolved.excludeFromStats,
       ));
     }
 

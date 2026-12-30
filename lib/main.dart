@@ -23,6 +23,7 @@ import 'pages/auth/app_lock_screen.dart';
 import 'providers/security_providers.dart';
 import 'services/system/reminder_monitor_service.dart';
 import 'providers/credit_card_reminder_providers.dart';
+import 'services/platform/float_bill_service.dart';
 import 'services/platform/screenshot_monitor_service.dart';
 import 'services/platform/image_share_handler_service.dart';
 import 'services/platform/app_link_service.dart';
@@ -236,6 +237,12 @@ Future<void> _restoreScreenshotMonitor(ProviderContainer container) async {
   } catch (e) {
     print('❌ 恢复截图监听失败: $e');
     // 不抛出异常，避免影响应用启动
+  }
+
+  try {
+    await FloatBillService(container).restore();
+  } catch (e) {
+    print('❌ 恢复小悬浮失败: $e');
   }
 }
 

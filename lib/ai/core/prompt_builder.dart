@@ -165,6 +165,12 @@ $_currencyFieldSpec
       '\n'
       '判断后，不是账单则返回JSON空数组[]，是账单则继续。\n';
 
+  /// 小悬浮双击当前页时使用。账单列表页要提取屏幕上每一笔，包括不计收支。
+  static const String billGuardForVisiblePage = '$billGuardForImage'
+      '请提取当前屏幕上看得见的每一笔账单，按画面从上到下排列。\n'
+      '标记为「不计收支」或「不計收支」的记录也要输出，并设置 exclude_from_stats 为 true。\n'
+      '只提取当前可见内容，不要补屏幕外的账单。\n';
+
   /// Hardcoded fallback 分类(context 不提供时使用)
   static const String _hardcodedCategoryHint = '分类列表：\n'
       '支出：餐饮、交通、购物、娱乐、居家、通讯、水电、医疗、教育\n'

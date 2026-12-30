@@ -56,6 +56,9 @@ class BillInfo {
   /// 置信度 0.0 - 1.0
   final double confidence;
 
+  /// 不计收支。账单页上的「不计收支」仍要入库，但不进入收支统计。
+  final bool excludeFromStats;
+
   const BillInfo({
     this.amount,
     this.time,
@@ -69,6 +72,7 @@ class BillInfo {
     this.currency,
     this.ledgerId,
     this.confidence = 0.0,
+    this.excludeFromStats = false,
   });
 
   /// 信息完整度:amount + time 都有。
@@ -92,6 +96,7 @@ class BillInfo {
     String? currency,
     int? ledgerId,
     double? confidence,
+    bool? excludeFromStats,
   }) {
     return BillInfo(
       amount: amount ?? this.amount,
@@ -106,6 +111,7 @@ class BillInfo {
       currency: currency ?? this.currency,
       ledgerId: ledgerId ?? this.ledgerId,
       confidence: confidence ?? this.confidence,
+      excludeFromStats: excludeFromStats ?? this.excludeFromStats,
     );
   }
 
@@ -122,12 +128,20 @@ class BillInfo {
   ///   `"2026年5月29日 23:35:16"`;仍不可解析时返回 null,
   ///   由 [JsonResponseParser._sanitize] 兜底成当前时间。
   factory BillInfo.fromJson(Map<String, dynamic> json) {
+    final note = json['note'] as String? ?? json['merchant'] as String?;
+    final category = json['category'] as String?;
+    final amount = _parseDouble(json['amount']);
+    final exclude = _parseExcludeFromStats(json, note: note, category: category);
+    var type = _parseBillType(json['type']);
+    if (exclude && type == null) {
+      type = (amount ?? 0) >= 0 ? BillType.income : BillType.expense;
+    }
     return BillInfo(
-      amount: _parseDouble(json['amount']),
+      amount: amount,
       time: _parseTime(json['time']),
-      note: json['note'] as String? ?? json['merchant'] as String?,
-      category: json['category'] as String?,
-      type: _parseBillType(json['type']),
+      note: note,
+      category: category,
+      type: type,
       account: json['account'] as String?,
       fromAccount:
           json['from_account'] as String? ?? json['fromAccount'] as String?,
@@ -137,7 +151,19 @@ class BillInfo {
           json['currency'] ?? json['currency_code'] ?? json['currencyCode']),
       ledgerId: json['ledgerId'] as int?,
       confidence: _parseDouble(json['confidence']) ?? 0.8,
+      excludeFromStats: exclude,
     );
+  }
+
+  static bool _parseExcludeFromStats(
+    Map<String, dynamic> json, {
+    String? note,
+    String? category,
+  }) {
+    final raw = json['exclude_from_stats'] ?? json['excludeFromStats'];
+    if (raw == true || raw == 'true' || raw == 1 || raw == '1') return true;
+    final blob = '${json['type'] ?? ''} ${note ?? ''} ${category ?? ''}';
+    return blob.contains('不计收支') || blob.contains('不計收支');
   }
 
   Map<String, dynamic> toJson() => {
@@ -153,6 +179,7 @@ class BillInfo {
         'currency': currency,
         'ledgerId': ledgerId,
         'confidence': confidence,
+        'excludeFromStats': excludeFromStats,
       };
 
   /// 解析数值字段,兼容 `num` 与字符串(部分模型把 amount 输出成 `"-800.00"`,
