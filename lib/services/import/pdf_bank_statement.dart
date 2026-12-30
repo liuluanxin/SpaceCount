@@ -62,22 +62,42 @@ List<List<String>> _dropBankNoiseRows(List<List<String>> rows) {
 
 List<List<String>> _mergeWrappedBankRows(List<List<String>> rows) {
   if (rows.isEmpty || !_isBankStatementHeader(rows.first)) return rows;
-  final merged = <List<String>>[rows.first];
-  final summaryIndex = _columnIndex(rows.first, const ['摘要']);
+  final header = rows.first;
+  final dateIndex = _columnIndex(header, const ['交易日期']);
+  final wrapIndexes = {
+    _columnIndex(header, const ['对方户名', '對方戶名']),
+    _columnIndex(header, const ['交易地点', '交易地點']),
+    _columnIndex(header, const ['摘要']),
+  }..remove(-1);
+  final summaryIndex = _columnIndex(header, const ['摘要']);
+  final merged = <List<String>>[header];
   for (final row in rows.skip(1)) {
-    if (_rowHasDate(row) || merged.length == 1) {
+    if (_rowHasStatementDate(row, dateIndex) || merged.length == 1) {
       merged.add([...row]);
       continue;
     }
     final previous = merged.last;
-    if (!_rowHasDate(previous)) continue;
+    if (!_rowHasStatementDate(previous, dateIndex)) continue;
     if (row.length == previous.length) {
+      final leftovers = <String>[];
       for (var i = 0; i < row.length; i++) {
         final extra = row[i].trim();
         if (extra.isEmpty) continue;
-        previous[i] = previous[i].trim().isEmpty
-            ? extra
-            : '${previous[i].trim()}$extra';
+        if (wrapIndexes.contains(i)) {
+          previous[i] = previous[i].trim().isEmpty
+              ? extra
+              : '${previous[i].trim()}$extra';
+        } else {
+          leftovers.add(extra);
+        }
+      }
+      if (leftovers.isNotEmpty) {
+        final index = summaryIndex >= 0 && summaryIndex < previous.length
+            ? summaryIndex
+            : previous.length - 1;
+        if (index >= 0) {
+          previous[index] = '${previous[index]}${leftovers.join()}';
+        }
       }
       continue;
     }
@@ -109,7 +129,7 @@ List<List<String>> _rewriteBankStatement(List<List<String>> table) {
   return [
     const ['日期', '类型', '金额', '分类', '备注', '余额'],
     for (final row in table.skip(1))
-      if (_rowHasDate(row))
+      if (_rowHasStatementDate(row, dateIndex))
         [
           _combineDateTime(_cell(row, dateIndex), _cell(row, timeIndex)),
           _bankType(_cell(row, flagIndex)),
@@ -170,7 +190,9 @@ String _cell(List<String> row, int index) {
   return row[index].trim();
 }
 
-bool _rowHasDate(List<String> row) {
-  final date = RegExp(r'\d{4}-\d{2}-\d{2}');
-  return row.any((cell) => date.hasMatch(cell));
+bool _rowHasStatementDate(List<String> row, int dateIndex) {
+  return _looksLikeDate(_cell(row, dateIndex));
 }
+
+bool _looksLikeDate(String value) =>
+    RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(value);
