@@ -35,6 +35,8 @@ const _queryIndexes = {
   'idx_conversations_ledger_id',
   'idx_recurring_transactions_ledger_id',
   'idx_tx_tag_overrides_tag_sync_id',
+  'idx_transactions_import_batch_id',
+  'idx_import_batches_ledger_id',
 };
 
 Future<Map<String, String>> _indexes(BeeDatabase db) async => {

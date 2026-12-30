@@ -830,6 +830,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchFilterTitle => '筛选';
 
   @override
+  String get searchImportBatch => '导入批次';
+
+  @override
+  String get searchManualRecords => '手动记账';
+
+  @override
   String get searchAmountFilter => '金额筛选';
 
   @override
@@ -1334,6 +1340,73 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get importOverlapPending => '请先确认待核对的重叠记录。';
+
+  @override
+  String get importOverlapSkipAllPending => '待确认全部跳过本次';
+
+  @override
+  String get importOverlapKeepAllPending => '待确认全部两笔都留';
+
+  @override
+  String get importSourceLabel => '数据源';
+
+  @override
+  String get importSourceAlipay => '支付宝';
+
+  @override
+  String get importSourceWechat => '微信';
+
+  @override
+  String get importSourceBank => '银行流水';
+
+  @override
+  String get importSourceGeneric => '通用文件';
+
+  @override
+  String get importBatchLabel => '导入批次';
+
+  @override
+  String importBatchName(String source, String file, String time) {
+    return '$source · $file · $time';
+  }
+
+  @override
+  String get importWriteAccount => '写入账户';
+
+  @override
+  String importWriteAccountAuto(String account) {
+    return '$account · 已按 PDF 银行名称自动选中';
+  }
+
+  @override
+  String get importSelectWriteAccount => '请选择写入账户';
+
+  @override
+  String get importStatementBalance => '导入后账户余额';
+
+  @override
+  String importBalanceHint(String account, String balance) {
+    return '这次只更新$account。导入完成后，它的余额会改成流水最后一笔的 $balance。其他账户不动。';
+  }
+
+  @override
+  String importBatchSaved(String source, String batch) {
+    return '数据源是$source，已记为「$batch」。';
+  }
+
+  @override
+  String importBalanceUpdated(String account, String balance) {
+    return '只更新了$account，余额为 $balance。其他账户没有改。';
+  }
+
+  @override
+  String get importViewAccountBalance => '查看账户余额';
+
+  @override
+  String get importFilterThisBatch => '去筛选这次导入';
+
+  @override
+  String get importGotIt => '知道了';
 
   @override
   String importSkippedOverlaps(int count) {
@@ -12228,6 +12301,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get searchFilterTitle => '篩選';
 
   @override
+  String get searchImportBatch => '匯入批次';
+
+  @override
+  String get searchManualRecords => '手動記帳';
+
+  @override
   String get searchAmountFilter => '金額篩選';
 
   @override
@@ -12732,6 +12811,73 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get importOverlapPending => '請先確認待核對的重疊記錄。';
+
+  @override
+  String get importOverlapSkipAllPending => '待確認全部跳過本次';
+
+  @override
+  String get importOverlapKeepAllPending => '待確認全部兩筆都留';
+
+  @override
+  String get importSourceLabel => '資料來源';
+
+  @override
+  String get importSourceAlipay => '支付寶';
+
+  @override
+  String get importSourceWechat => '微信';
+
+  @override
+  String get importSourceBank => '銀行流水';
+
+  @override
+  String get importSourceGeneric => '通用檔案';
+
+  @override
+  String get importBatchLabel => '匯入批次';
+
+  @override
+  String importBatchName(String source, String file, String time) {
+    return '$source · $file · $time';
+  }
+
+  @override
+  String get importWriteAccount => '寫入帳戶';
+
+  @override
+  String importWriteAccountAuto(String account) {
+    return '$account · 已按 PDF 銀行名稱自動選中';
+  }
+
+  @override
+  String get importSelectWriteAccount => '請選擇寫入帳戶';
+
+  @override
+  String get importStatementBalance => '匯入後帳戶餘額';
+
+  @override
+  String importBalanceHint(String account, String balance) {
+    return '這次只更新$account。匯入完成後，它的餘額會改成流水最後一筆的 $balance。其他帳戶不動。';
+  }
+
+  @override
+  String importBatchSaved(String source, String batch) {
+    return '資料來源是$source，已記為「$batch」。';
+  }
+
+  @override
+  String importBalanceUpdated(String account, String balance) {
+    return '只更新了$account，餘額為 $balance。其他帳戶沒有改。';
+  }
+
+  @override
+  String get importViewAccountBalance => '查看帳戶餘額';
+
+  @override
+  String get importFilterThisBatch => '去篩選這次匯入';
+
+  @override
+  String get importGotIt => '知道了';
 
   @override
   String importSkippedOverlaps(int count) {

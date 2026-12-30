@@ -1,6 +1,7 @@
 import 'package:beecount/data/db.dart';
 import 'package:beecount/data/repositories/local/local_repository.dart';
 import 'package:beecount/pages/transaction/search/bindings/transaction_search.dart';
+import 'package:beecount/services/import/import_batch.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -154,5 +155,37 @@ void main() {
     await c.clearHistory();
     expect(c.history, isEmpty);
     expect(await repo.getTransactionsByLedger(1), before);
+  });
+  test('导入批次筛选只列出该次导入，手动记账不会一起出现', () async {
+    final batch = await repo.createImportBatch(
+        ledgerId: 1,
+        source: 'bank',
+        fileName: '银行流水.pdf',
+        importedAt: DateTime(2026, 12, 30, 18, 31));
+    final imported = await repo.addTransaction(
+        ledgerId: 1,
+        type: 'expense',
+        amount: 23.6,
+        accountId: account,
+        happenedAt: DateTime(2026, 1, 1, 11, 34),
+        note: '示例超市');
+    await repo.db.customStatement(
+        'UPDATE transactions SET import_batch_id = ? WHERE id = ?',
+        [batch, imported]);
+    final stamped = (await repo.getTransactionsByLedger(1))
+        .singleWhere((tx) => tx.id == imported);
+    expect(stamped.importBatchId, batch);
+    c.dispose();
+    c = TransactionSearchController(
+        repository: repo, ledgerId: 1, categoryLabel: (c) => c?.name ?? '未分类');
+    await c.start();
+    await settle();
+    c.search('示例超市');
+    c.applyFilter(TransactionSearchFilter(importBatchId: batch));
+    expect(c.results.map((row) => row.t.id), [imported]);
+    c.search('');
+    c.applyFilter(const TransactionSearchFilter(importBatchId: importBatchManual));
+    expect(c.results.map((row) => row.t.id), isNot(contains(imported)));
+    expect(c.results.map((row) => row.t.note), contains('Coffee Shop'));
   });
 }

@@ -6,6 +6,7 @@ import '../../../../utils/category_utils.dart';
 import '../../../shared/selectors/category_selector_dialog.dart';
 import '../../../shared/pickers/wheel_date_picker.dart';
 import 'transaction_search.dart';
+import '../../../../services/import/import_batch.dart';
 
 /// Isolated draft: closing the popup never applies partially entered filters.
 class TransactionSearchFilterDialog extends StatefulWidget {
@@ -14,11 +15,13 @@ class TransactionSearchFilterDialog extends StatefulWidget {
       required this.initial,
       required this.accounts,
       required this.tags,
+      this.batches = const [],
       this.ledgerId,
       required this.currency});
   final TransactionSearchFilter initial;
   final List<Account> accounts;
   final List<Tag> tags;
+  final List<ImportBatch> batches;
   final String currency;
   final int? ledgerId;
   @override
@@ -30,6 +33,7 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
   late bool directOnly = widget.initial.directOnly;
   late int? account = widget.initial.accountId, tag = widget.initial.tagId;
   late String? kind = widget.initial.kind;
+  late int? importBatchId = widget.initial.importBatchId;
   late DateTime? start = widget.initial.start, end = widget.initial.end;
   late SearchAmountBasis basis = widget.initial.basis;
   late final minimum =
@@ -88,7 +92,8 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
             maximum: max,
             start: start,
             end: end,
-            basis: basis));
+            basis: basis,
+            importBatchId: importBatchId));
   }
 
   Widget _select<T>(String label, T? value, Map<T, String> choices,
@@ -197,6 +202,16 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
                                 }))),
               const SizedBox(height: 12),
               _select<int>(
+                  l.searchImportBatch,
+                  importBatchId,
+                  {
+                    importBatchManual: l.searchManualRecords,
+                    for (final batch in widget.batches)
+                      batch.id: _batchLabel(batch, l)
+                  },
+                  (v) => setState(() => importBatchId = v)),
+              const SizedBox(height: 12),
+              _select<int>(
                   l.exportCsvHeaderAccount,
                   account,
                   {for (final a in widget.accounts) a.id: a.name},
@@ -235,6 +250,7 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
                     account = null;
                     tag = null;
                     kind = null;
+                    importBatchId = null;
                     start = null;
                     end = null;
                     minimum.clear();
@@ -242,7 +258,18 @@ class _FilterState extends State<TransactionSearchFilterDialog> {
                     error = null;
                   }),
               child: Text(l.searchClearFilter)),
-          FilledButton(onPressed: _submit, child: Text(l.commonConfirm)),
+          FilledButton(onPressed: _submit,               child: Text(l.commonConfirm)),
         ]);
+  }
+
+  String _batchLabel(ImportBatch batch, AppLocalizations l) {
+    final source = switch (batch.source) {
+      'alipay' => l.importSourceAlipay,
+      'wechat' => l.importSourceWechat,
+      'bank' => l.importSourceBank,
+      _ => l.importSourceGeneric,
+    };
+    return l.importBatchName(
+        source, batch.fileName, formatImportBatchTime(batch.importedAt));
   }
 }

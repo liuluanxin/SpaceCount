@@ -1,6 +1,7 @@
 import 'ledger_repository.dart';
 import 'transaction_repository.dart';
 import '../db.dart' show Transaction;
+import '../../services/import/import_batch.dart' show ImportBatch;
 import 'category_repository.dart';
 import 'account_repository.dart'
     show AccountBalanceUpdateResult, AccountRepository;
@@ -98,4 +99,16 @@ abstract class BaseRepository
     required int recurringId,
     required DateTime scheduledDate,
   });
+
+  Future<int> createImportBatch({
+    required int ledgerId,
+    required String source,
+    required String fileName,
+    required DateTime importedAt,
+    int? accountId,
+  });
+
+  Future<List<ImportBatch>> listImportBatches(int ledgerId);
+
+  Future<void> deleteImportBatchIfEmpty(int batchId);
 }

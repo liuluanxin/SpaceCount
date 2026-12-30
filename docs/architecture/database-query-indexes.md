@@ -23,8 +23,10 @@
 | conversations | ledger_id | 按账本查询最近 AI 会话 |
 | recurring_transactions | ledger_id | 周期规则页与同步按账本查询 |
 | transaction_tag_overrides | tag_sync_id | 共享账本标签反查交易 |
+| transactions | import_batch_id | 按导入批次筛选账单 |
+| import_batches | ledger_id | 列出当前账本的导入批次 |
 
-新增 schema 对象白名单共 25 项，仅索引。已有同名索引通过 `IF NOT EXISTS` 保持；没有新增分页，也没有为回避加载而减少日汇总或完整记录范围。
+新增 schema 对象白名单共 27 项，仅索引。已有同名索引通过 `IF NOT EXISTS` 保持；没有新增分页，也没有为回避加载而减少日汇总或完整记录范围。
 
 ## 回归要求
 

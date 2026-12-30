@@ -901,6 +901,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get searchFilterTitle => 'Фильтр';
 
   @override
+  String get searchImportBatch => 'Import batch';
+
+  @override
+  String get searchManualRecords => 'Manual records';
+
+  @override
   String get searchAmountFilter => 'По сумме';
 
   @override
@@ -1434,6 +1440,75 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get importOverlapPending =>
       'Confirm the overlapping records before importing.';
+
+  @override
+  String get importOverlapSkipAllPending =>
+      'Skip all unconfirmed imported rows';
+
+  @override
+  String get importOverlapKeepAllPending =>
+      'Keep both for all unconfirmed rows';
+
+  @override
+  String get importSourceLabel => 'Source';
+
+  @override
+  String get importSourceAlipay => 'Alipay';
+
+  @override
+  String get importSourceWechat => 'WeChat';
+
+  @override
+  String get importSourceBank => 'Bank statement';
+
+  @override
+  String get importSourceGeneric => 'Generic file';
+
+  @override
+  String get importBatchLabel => 'Import batch';
+
+  @override
+  String importBatchName(String source, String file, String time) {
+    return '$source · $file · $time';
+  }
+
+  @override
+  String get importWriteAccount => 'Write to account';
+
+  @override
+  String importWriteAccountAuto(String account) {
+    return '$account · selected from the PDF bank name';
+  }
+
+  @override
+  String get importSelectWriteAccount => 'Choose the account to write into';
+
+  @override
+  String get importStatementBalance => 'Account balance after import';
+
+  @override
+  String importBalanceHint(String account, String balance) {
+    return 'Only $account will be updated. After import, its balance becomes the last statement balance $balance. Other accounts stay unchanged.';
+  }
+
+  @override
+  String importBatchSaved(String source, String batch) {
+    return 'Source is $source, saved as “$batch”.';
+  }
+
+  @override
+  String importBalanceUpdated(String account, String balance) {
+    return 'Only $account was updated. Balance is $balance. Other accounts were not changed.';
+  }
+
+  @override
+  String get importViewAccountBalance => 'View account balance';
+
+  @override
+  String get importFilterThisBatch => 'Filter this import';
+
+  @override
+  String get importGotIt => 'Got it';
 
   @override
   String importSkippedOverlaps(int count) {

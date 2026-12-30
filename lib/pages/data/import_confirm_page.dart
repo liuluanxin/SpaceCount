@@ -7,11 +7,19 @@ class ImportConfirmPage extends StatelessWidget {
       {super.key,
       required this.csvText,
       required this.hasHeader,
-      required this.billType});
+      required this.billType,
+      this.fileName,
+      this.pdfPreamble = ''});
   final String csvText;
   final bool hasHeader;
   final BillSourceType billType;
+  final String? fileName;
+  final String pdfPreamble;
   @override
   Widget build(BuildContext context) => ImportConfirmControls(
-      csvText: csvText, hasHeader: hasHeader, billType: billType);
+      csvText: csvText,
+      hasHeader: hasHeader,
+      billType: billType,
+      fileName: fileName,
+      pdfPreamble: pdfPreamble);
 }

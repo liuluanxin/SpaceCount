@@ -27,6 +27,7 @@ class _ImportControlsState extends ConsumerState<ImportControls> {
   double? _readProgress; // 0~1
   bool _cancelRead = false;
   BillSourceType _billType = BillSourceType.generic; // 默认通用CSV
+  String _pdfPreamble = '';
 
   @override
   void dispose() {
@@ -113,6 +114,8 @@ class _ImportControlsState extends ConsumerState<ImportControls> {
     if (_picked != null) {
       csvText = await _readFileStreaming(_picked!);
       if (!mounted) return;
+    } else {
+      _pdfPreamble = '';
     }
     if (csvText.isEmpty) return; // 可能读取被取消
     if (!mounted) return;
@@ -123,6 +126,8 @@ class _ImportControlsState extends ConsumerState<ImportControls> {
           csvText: csvText,
           hasHeader: _hasHeader,
           billType: _billType,
+          fileName: _picked?.name,
+          pdfPreamble: _pdfPreamble,
         ),
       ),
     );
@@ -191,8 +196,12 @@ class _ImportControlsState extends ConsumerState<ImportControls> {
                 return '';
               }
             },
-            pdfConverter: (bytes) =>
-                PdfBillReader.extractCsv(bytes, password: pdfPassword),
+            pdfConverter: (bytes) async {
+              final extracted = await PdfBillReader.extractBill(bytes,
+                  password: pdfPassword);
+              _pdfPreamble = extracted.preamble;
+              return extracted.csv;
+            },
           );
           if (mounted) {
             setState(() {

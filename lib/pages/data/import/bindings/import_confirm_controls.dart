@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../providers.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import '../../../../data/db.dart' as schema;
+import '../../../../data/repositories/base_repository.dart';
+import '../../../../data/repositories/local/local_repository.dart';
+import '../../../transaction/search/bindings/transaction_search.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../services/import/csv_parser.dart';
 import '../../../../utils/category_utils.dart';
@@ -16,7 +19,11 @@ import '../../../../services/data_import_service.dart';
 import '../../../../services/import/account_currency_plan.dart';
 import '../../../../services/import/import_bill_type.dart';
 import '../../../../services/import/import_overlap.dart';
+import '../../../../services/import/import_batch.dart';
+import '../../../account/accounts_page.dart';
+import '../../../transaction/search_page.dart';
 import '../../../../utils/date_parser.dart';
+import '../../../../utils/shared_ledger_picker_filter.dart';
 import 'import_source.dart';
 import '../../../shared/scaffold/widgets/page_scaffold.dart';
 import 'package:beecount_business_ui/transaction_import.dart';
@@ -25,11 +32,15 @@ class ImportConfirmControls extends ConsumerStatefulWidget {
   final String csvText;
   final bool hasHeader;
   final BillSourceType billType;
+  final String? fileName;
+  final String pdfPreamble;
   const ImportConfirmControls({
     super.key,
     required this.csvText,
     required this.hasHeader,
     required this.billType,
+    this.fileName,
+    this.pdfPreamble = '',
   });
 
   @override
@@ -70,6 +81,13 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
   Map<String, int?> categoryMapping = {}; // 源分类名 -> 目标分类ID（null表示保持原名）
   Future<List<schema.Category>>? allCategoriesFuture;
   late final BillParser _billParser;
+  final DateTime _batchAt = DateTime.now();
+  List<schema.Account> _accounts = const [];
+  int? _writeAccountId;
+  bool _accountAutoMatched = false;
+  ImportOrigin _origin = ImportOrigin.generic;
+  double? _statementBalance;
+  String? _detectedBank;
 
   @override
   void initState() {
@@ -92,6 +110,19 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         if (headerRow < 0) headerRow = 0; // 兜底
       }
       _autoDetectMapping();
+      _origin = detectImportOrigin(
+        billType: widget.billType.name,
+        rows: rows,
+        headerRow: headerRow,
+        pdfPreamble: widget.pdfPreamble,
+      );
+      _statementBalance = statementEndingBalance(
+        rows: rows,
+        headerRow: headerRow,
+        hasHeader: widget.hasHeader,
+      );
+      _detectedBank = detectBankName(widget.pdfPreamble);
+      await _loadWriteAccounts();
       // 预取分类列表供第二步选择
       allCategoriesFuture = _loadAllCategories(ref);
     }();
@@ -107,6 +138,56 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       case BillSourceType.wechat:
         return WechatBillParser();
     }
+  }
+
+  bool get _needsWriteAccount =>
+      mapping['account'] == null &&
+      mapping['from_account'] == null &&
+      mapping['to_account'] == null;
+
+  schema.Account? get _writeAccount {
+    final id = _writeAccountId;
+    if (id == null) return null;
+    for (final account in _accounts) {
+      if (account.id == id) return account;
+    }
+    return null;
+  }
+
+  String _sourceLabel(AppLocalizations l) => switch (_origin) {
+        ImportOrigin.alipay => l.importSourceAlipay,
+        ImportOrigin.wechat => l.importSourceWechat,
+        ImportOrigin.bank => l.importSourceBank,
+        ImportOrigin.generic => l.importSourceGeneric,
+      };
+
+  String _batchName(AppLocalizations l) {
+    final file = (widget.fileName ?? '').trim();
+    return l.importBatchName(
+      _sourceLabel(l),
+      file.isEmpty ? l.importSourceGeneric : file,
+      formatImportBatchTime(_batchAt),
+    );
+  }
+
+  Future<void> _loadWriteAccounts() async {
+    final repo = ref.read(repositoryProvider);
+    final ledgerId = ref.read(currentLedgerIdProvider);
+    var accounts = await repo.getAllAccounts();
+    if (repo is LocalRepository) {
+      final scope = await repo.db.loadLedgerPickerContext(ledgerId);
+      accounts = await repo.db.filterAccountsForLedger(accounts, scope);
+    }
+    accounts = accounts.where((account) => !account.hidden).toList();
+    final matched = matchBankAccount(_detectedBank, accounts);
+    if (!mounted) return;
+    setState(() {
+      _accounts = accounts;
+      if (_needsWriteAccount && matched != null) {
+        _writeAccountId = matched.id;
+        _accountAutoMatched = true;
+      }
+    });
   }
 
   void _autoDetectMapping() {
@@ -238,8 +319,52 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
                                 hint: l.importAutoDetect,
                                 onChanged: (value) =>
                                     setState(() => mapping[field.$2] = value))),
+                      SizedBox(
+                          width: width,
+                          child: _readonlyImportField(
+                              l.importSourceLabel, _sourceLabel(l))),
+                      SizedBox(
+                          width: width,
+                          child:
+                              _readonlyImportField(l.importBatchLabel, _batchName(l))),
+                      if (_needsWriteAccount)
+                        SizedBox(
+                            width: width,
+                            child: BeeImportMappingField<int?>(
+                                key: const ValueKey('import-write-account'),
+                                label: l.importWriteAccount,
+                                value: _writeAccountId,
+                                hint: l.importSelectWriteAccount,
+                                options: [
+                                  for (final account in _accounts)
+                                    BeeImportOption<int?>(
+                                        account.id,
+                                        _accountAutoMatched &&
+                                                account.id == _writeAccountId
+                                            ? l.importWriteAccountAuto(
+                                                account.name)
+                                            : account.name)
+                                ],
+                                onChanged: (value) => setState(() {
+                                      _writeAccountId = value;
+                                      _accountAutoMatched = false;
+                                    }))),
+                      if (_statementBalance != null)
+                        SizedBox(
+                            width: width,
+                            child: _readonlyImportField(l.importStatementBalance,
+                                _statementBalance!.toStringAsFixed(2))),
                     ]);
                   })),
+              if (_statementBalance != null && _writeAccount != null)
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                        l.importBalanceHint(_writeAccount!.name,
+                            _statementBalance!.toStringAsFixed(2)),
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).hintColor))),
               _previewSection(),
             ] else if (step == 1) ...[
               if (mapping['category'] == null)
@@ -305,12 +430,38 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       match.kind == ImportOverlapKind.needsConfirm &&
       overlapChoices[match.incomingIndex] == null);
 
+  void _chooseAllPending(ImportOverlapChoice choice) {
+    setState(() {
+      for (final match in overlaps) {
+        if (match.kind == ImportOverlapKind.needsConfirm) {
+          overlapChoices[match.incomingIndex] = choice;
+        }
+      }
+    });
+  }
+
   Widget _overlapSection() {
     final l = AppLocalizations.of(context);
     return BeeImportSection(
         title: l.importOverlapTitle,
         description: l.importOverlapDescription,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (overlaps.any((match) => match.kind == ImportOverlapKind.needsConfirm)) ...[
+            BeeButton(
+                label: l.importOverlapSkipAllPending,
+                kind: BeeButtonKind.secondary,
+                onPressed: importing
+                    ? null
+                    : () => _chooseAllPending(ImportOverlapChoice.skipIncoming)),
+            const SizedBox(height: 8),
+            BeeButton(
+                label: l.importOverlapKeepAllPending,
+                kind: BeeButtonKind.secondary,
+                onPressed: importing
+                    ? null
+                    : () => _chooseAllPending(ImportOverlapChoice.keepBoth)),
+            const SizedBox(height: 14),
+          ],
           for (var i = 0; i < overlaps.length; i++) ...[
             if (i > 0) const SizedBox(height: 14),
             Text(
@@ -390,7 +541,29 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         ]));
   }
 
+  Widget _readonlyImportField(String label, String value) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(label,
+            style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+        const SizedBox(height: 6),
+        Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(13)),
+            child: Text(value, style: const TextStyle(fontSize: 13))),
+      ]);
+
   void _nextStep() {
+    if (_statementBalance != null &&
+        _needsWriteAccount &&
+        _writeAccountId == null) {
+      showBeeToast(
+          context, AppLocalizations.of(context).importSelectWriteAccount,
+          tone: BeeTone.warning);
+      return;
+    }
     if (mapping['category'] == null) {
       if (mapping['from_account'] != null || mapping['to_account'] != null) {
         _startImport();
@@ -416,6 +589,15 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       skippedDuplicates = 0;
       skippedOverlaps = 0;
     });
+    if (_statementBalance != null &&
+        _needsWriteAccount &&
+        _writeAccountId == null) {
+      setState(() => importing = false);
+      showBeeToast(
+          context, AppLocalizations.of(context).importSelectWriteAccount,
+          tone: BeeTone.warning);
+      return;
+    }
     final repo = ref.read(repositoryProvider);
     final ledgerId = ref.read(currentLedgerIdProvider);
 
@@ -428,6 +610,9 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
     final Map<String, int> skippedTypes = {};
     late final ImportData importData;
     var deleteExistingIds = <int>[];
+    int? batchId;
+    var updatedBalanceAccount = '';
+    var updatedBalanceValue = '';
     try {
       final raw = _buildImportDataFromCsv(
         rows: rows,
@@ -436,6 +621,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         categoryMapping: categoryMapping,
         skippedTypes: skippedTypes,
         ledgerCurrency: ledgerCurrency,
+        defaultAccountName: _needsWriteAccount ? _writeAccount?.name : null,
       );
       if (step != 2) {
         final ledgerRows = await repo.getTransactionsByLedger(ledgerId);
@@ -526,6 +712,16 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         return;
       }
       importData = plan.data;
+      final l10nBatch = AppLocalizations.of(context);
+      batchId = await repo.createImportBatch(
+        ledgerId: ledgerId,
+        source: _origin.name,
+        fileName: (widget.fileName ?? '').trim().isEmpty
+            ? l10nBatch.importSourceGeneric
+            : widget.fileName!.trim(),
+        importedAt: _batchAt,
+        accountId: _writeAccountId,
+      );
     } catch (error) {
       if (mounted) {
         setState(() => importing = false);
@@ -535,6 +731,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       }
       return;
     }
+    final savedBatchId = batchId;
     // 初始化全局进度
     container.read(importProgressProvider.notifier).state = ImportProgress(
       running: true,
@@ -606,6 +803,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         importData,
         defaultCurrency: ledgerCurrency,
         skipExistingDuplicates: true,
+        importBatchId: savedBatchId,
         onProgress: (processed, progressTotal) {
           done = processed;
           // 更新全局进度
@@ -635,6 +833,23 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
           skippedDuplicates +
           skippedOverlaps;
       done = total;
+      await repo.deleteImportBatchIfEmpty(savedBatchId);
+      if (!_cancelled && fail == 0 && _statementBalance != null) {
+        final account = await _balanceTargetAccount(repo, importData);
+        if (account != null) {
+          await repo.setAccountBalance(
+            ledgerId: ledgerId,
+            accountId: account.id,
+            targetBalance: _statementBalance!,
+            createBalanceAdjustment: false,
+          );
+          updatedBalanceAccount = account.name;
+          updatedBalanceValue = _statementBalance!.toStringAsFixed(2);
+          try {
+            container.read(statsRefreshProvider.notifier).state++;
+          } catch (_) {}
+        }
+      }
 
       // 显式触发一次同步上推。SyncCoordinator 监听 local_changes 表已经会
       // 自动调度,这里作为兜底:provider 重建瞬间 / 边界条件下 coordinator
@@ -729,17 +944,52 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       Navigator.of(currentContext).pop();
     }
 
-    // 判断显示方式: 完全成功用toast,有失败或跳过用弹窗
-    if (fail == 0 && !hasSkipped) {
-      // 完全成功: 使用toast,然后关闭页面
-      showBeeToast(currentContext, message, tone: BeeTone.success);
-      // 关闭确认页 -> 返回到数据管理页面
-      // Pop回DataManagementPage: ImportConfirmControls -> ImportPage
-      Navigator.of(currentContext).pop(); // Close ImportConfirmControls
-      Navigator.of(currentContext)
-          .pop(); // Close ImportPage, back to DataManagementPage
+    if (fail == 0 && !_cancelled) {
+      var doneMessage = message;
+      doneMessage +=
+          '\n${l10nToast.importBatchSaved(_sourceLabel(l10nToast), _batchName(l10nToast))}';
+      if (updatedBalanceAccount.isNotEmpty) {
+        doneMessage +=
+            '\n${l10nToast.importBalanceUpdated(updatedBalanceAccount, updatedBalanceValue)}';
+      }
+      final action = await showDialog<String>(
+        context: currentContext,
+        builder: (ctx) => BeeDialog(
+          showClose: false,
+          title: Text(l10nToast.importCompleteTitle),
+          content: Text(doneMessage),
+          actions: [
+            if (updatedBalanceAccount.isNotEmpty)
+              BeeButton(
+                  label: l10nToast.importViewAccountBalance,
+                  kind: BeeButtonKind.secondary,
+                  onPressed: () => Navigator.pop(ctx, 'balance')),
+            BeeButton(
+                label: l10nToast.importFilterThisBatch,
+                kind: BeeButtonKind.secondary,
+                onPressed: () => Navigator.pop(ctx, 'search')),
+            BeeButton(
+                label: l10nToast.importGotIt,
+                onPressed: () => Navigator.pop(ctx, 'done')),
+          ],
+        ),
+      );
+      if (currentContext.mounted) {
+        final navigator = Navigator.of(currentContext);
+        navigator.pop();
+        navigator.pop();
+        if (action == 'balance') {
+          navigator.push(
+              MaterialPageRoute<void>(builder: (_) => const AccountsPage()));
+        } else if (action == 'search') {
+          navigator.push(MaterialPageRoute<void>(
+              builder: (_) => SearchPage(
+                  initialBatchMode: true,
+                  initialFilter:
+                      TransactionSearchFilter(importBatchId: savedBatchId))));
+        }
+      }
     } else {
-      // 有失败或跳过: 使用弹窗显示详细信息,等待用户确认后再关闭页面
       await showDialog(
         context: currentContext,
         builder: (ctx) => BeeDialog(
@@ -754,12 +1004,9 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
           ],
         ),
       );
-
-      // 用户确认后再关闭页面
       if (currentContext.mounted) {
-        Navigator.of(currentContext).pop(); // Close ImportConfirmControls
-        Navigator.of(currentContext)
-            .pop(); // Close ImportPage, back to DataManagementPage
+        Navigator.of(currentContext).pop();
+        Navigator.of(currentContext).pop();
       }
     }
     // 返回后再显式刷新一次全局统计，确保顶部汇总即时更新
@@ -771,7 +1018,66 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
     // ledgerId 已经在上面的 importProgressProvider 中设置
   }
 
+  Future<schema.Account?> _balanceTargetAccount(
+      BaseRepository repo, ImportData data) async {
+    if (_writeAccount != null) return _writeAccount;
+    final names = {
+      for (final tx in data.transactions)
+        if ((tx.accountName ?? '').isNotEmpty) tx.accountName!
+    };
+    if (names.length != 1) return null;
+    final accounts = await repo.getAllAccounts();
+    for (final account in accounts) {
+      if (account.name == names.single) return account;
+    }
+    return null;
+  }
+
+  /// 对方户名作备注时，摘要里的支付渠道仍要带到重叠核对。
+  String? _importNote(List<String> row, String? mappedNote) {
+    if (!widget.hasHeader || headerRow < 0 || headerRow >= rows.length) {
+      return mappedNote;
+    }
+    final headers = rows[headerRow];
+    final summary = _headerCell(headers, row, const ['摘要', 'Abstract']);
+    final payee = _headerCell(headers, row, const ['对方户名', '對方戶名']);
+    var note = (mappedNote ?? '').trim();
+    if (note.isEmpty) {
+      note = payee.isNotEmpty ? payee : summary;
+    }
+    if (summary.isNotEmpty &&
+        looksLikePaymentChannel(summary) &&
+        !looksLikePaymentChannel(note)) {
+      note = note.isEmpty ? summary : '$note $summary';
+    }
+    return note.isEmpty ? mappedNote : note;
+  }
+
+  String _headerCell(List<String> headers, List<String> row, List<String> names) {
+    final index = headers.indexWhere((header) => names.any(header.contains));
+    if (index < 0 || index >= row.length) return '';
+    return row[index].trim();
+  }
+
   /// 将CSV数据转换为统一的ImportData格式
+  String? _combinedDateTime(List<String> row, String? dateStr) {
+    if (dateStr == null || dateStr.contains(':') || !widget.hasHeader) {
+      return dateStr;
+    }
+    if (headerRow < 0 || headerRow >= rows.length) return dateStr;
+    final headers = rows[headerRow];
+    final timeIndex = headers.indexWhere((header) {
+      final text = header.trim();
+      return text.contains('交易时间') ||
+          text.contains('交易時間') ||
+          text.toLowerCase().contains('trans time');
+    });
+    if (timeIndex < 0 || timeIndex >= row.length) return dateStr;
+    final time = row[timeIndex].trim();
+    if (time.isEmpty) return dateStr;
+    return '$dateStr $time';
+  }
+
   ImportData _buildImportDataFromCsv({
     required List<List<String>> rows,
     required int dataStart,
@@ -779,6 +1085,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
     required Map<String, int?> categoryMapping,
     required Map<String, int> skippedTypes,
     required String ledgerCurrency,
+    String? defaultAccountName,
   }) {
     final accounts = <ImportAccount>[];
     final categories = <ImportCategory>[];
@@ -814,6 +1121,11 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       if (accountIdx != null && accountIdx < r.length) {
         final name = r[accountIdx].toString().trim();
         if (name.isNotEmpty) uniqueAccountNames.add(name);
+      }
+      if (uniqueAccountNames.isEmpty &&
+          defaultAccountName != null &&
+          defaultAccountName.isNotEmpty) {
+        uniqueAccountNames.add(defaultAccountName);
       }
       if (fromAccountIdx != null && fromAccountIdx < r.length) {
         final name = r[fromAccountIdx].toString().trim();
@@ -945,16 +1257,16 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         return null;
       }
 
-      final dateStr = getBy('date');
+      final dateStr = _combinedDateTime(r, getBy('date'));
       final typeRaw = getBy('type') ?? 'expense';
       final amountStr = getBy('amount');
       final currencyStr = getBy('currency')?.trim().toUpperCase();
       final categoryName = getBy('category');
       final subCategoryName = getBy('sub_category');
-      final accountName = getBy('account');
+      final accountName = getBy('account') ?? defaultAccountName;
       final fromAccountName = getBy('from_account');
       final toAccountName = getBy('to_account');
-      final note = getBy('note');
+      final note = _importNote(r, getBy('note'));
       final tagsStr = getBy('tags');
       final attachmentsStr = getBy('attachments');
 

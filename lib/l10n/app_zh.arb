@@ -459,6 +459,8 @@
   "searchSummaryIncome": "收入合计",
   "searchSummaryExpense": "支出合计",
   "searchFilterTitle": "筛选",
+  "searchImportBatch": "导入批次",
+  "searchManualRecords": "手动记账",
   "searchAmountFilter": "金额筛选",
   "searchDateFilter": "时间筛选",
   "searchStartDate": "开始日期",
@@ -616,6 +618,55 @@
   "importOverlapKeepBoth": "两笔都留",
   "importOverlapConfirm": "确认并导入",
   "importOverlapPending": "请先确认待核对的重叠记录。",
+  "importOverlapSkipAllPending": "待确认全部跳过本次",
+  "importOverlapKeepAllPending": "待确认全部两笔都留",
+  "importSourceLabel": "数据源",
+  "importSourceAlipay": "支付宝",
+  "importSourceWechat": "微信",
+  "importSourceBank": "银行流水",
+  "importSourceGeneric": "通用文件",
+  "importBatchLabel": "导入批次",
+  "importBatchName": "{source} · {file} · {time}",
+  "@importBatchName": {
+    "placeholders": {
+      "source": { "type": "String" },
+      "file": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "importWriteAccount": "写入账户",
+  "importWriteAccountAuto": "{account} · 已按 PDF 银行名称自动选中",
+  "@importWriteAccountAuto": {
+    "placeholders": {
+      "account": { "type": "String" }
+    }
+  },
+  "importSelectWriteAccount": "请选择写入账户",
+  "importStatementBalance": "导入后账户余额",
+  "importBalanceHint": "这次只更新{account}。导入完成后，它的余额会改成流水最后一笔的 {balance}。其他账户不动。",
+  "@importBalanceHint": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "balance": { "type": "String" }
+    }
+  },
+  "importBatchSaved": "数据源是{source}，已记为「{batch}」。",
+  "@importBatchSaved": {
+    "placeholders": {
+      "source": { "type": "String" },
+      "batch": { "type": "String" }
+    }
+  },
+  "importBalanceUpdated": "只更新了{account}，余额为 {balance}。其他账户没有改。",
+  "@importBalanceUpdated": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "balance": { "type": "String" }
+    }
+  },
+  "importViewAccountBalance": "查看账户余额",
+  "importFilterThisBatch": "去筛选这次导入",
+  "importGotIt": "知道了",
   "importSkippedOverlaps": "跳过 {count} 条与账本重叠的记录",
   "importReading": "读取文件中…",
   "importPreparing": "准备中…",

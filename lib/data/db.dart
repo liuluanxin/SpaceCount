@@ -154,6 +154,9 @@ class Transactions extends Table {
   /// 单币种/未折算 == amount(隐含汇率 1.0)。账本维度统计读本列(?? amount),
   /// 账户维度(余额等)仍读 amount。
   RealColumn get nativeAmount => real().nullable()();
+
+  /// 本次导入批次。旧账单和手动记账为 null，不会自动补批次。
+  IntColumn get importBatchId => integer().nullable()();
 }
 
 class RecurringTransactions extends Table {
@@ -541,7 +544,7 @@ class BeeDatabase extends _$BeeDatabase {
   BeeDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 38;
+  int get schemaVersion => 39;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1322,6 +1325,9 @@ class BeeDatabase extends _$BeeDatabase {
               'ALTER TABLE recurring_transactions ADD COLUMN tag_sync_ids_json TEXT',
             );
           }
+          if (from < 39) {
+            await _ensureImportBatchSchema();
+          }
         },
         onCreate: (m) async {
           await m.createAll();
@@ -1330,8 +1336,29 @@ class BeeDatabase extends _$BeeDatabase {
               'ON exchange_rate_overrides (base_currency, quote_currency);');
           await _createAgentMemoryFtsTable();
         },
-        beforeOpen: (_) => _ensureQueryIndexes(),
+        beforeOpen: (_) async {
+          await _ensureImportBatchSchema();
+          await _ensureQueryIndexes();
+        },
       );
+
+  /// 导入批次只在本机使用。新建库和旧库升级都在开库时补齐表和列。
+  Future<void> _ensureImportBatchSchema() async {
+    await customStatement('''
+CREATE TABLE IF NOT EXISTS import_batches (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  ledger_id INTEGER NOT NULL,
+  source TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  imported_at INTEGER NOT NULL,
+  account_id INTEGER
+)''');
+    await _addColumnIfMissing(
+      'transactions',
+      'import_batch_id',
+      'ALTER TABLE transactions ADD COLUMN import_batch_id INTEGER',
+    );
+  }
 
   /// Historical upgrade branches create these indexes, but fresh createAll()
   /// does not run those branches. Also repair already-created v33 databases
@@ -1385,6 +1412,10 @@ class BeeDatabase extends _$BeeDatabase {
           'ON recurring_transactions(ledger_id)',
       'CREATE INDEX IF NOT EXISTS idx_tx_tag_overrides_tag_sync_id '
           'ON transaction_tag_overrides(tag_sync_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_import_batch_id '
+          'ON transactions(import_batch_id)',
+      'CREATE INDEX IF NOT EXISTS idx_import_batches_ledger_id '
+          'ON import_batches(ledger_id)',
     ]) {
       await customStatement(ddl);
     }

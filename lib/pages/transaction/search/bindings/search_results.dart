@@ -159,6 +159,7 @@ class SearchResults extends ConsumerWidget {
                     batch: c.batch,
                     selected: c.selected.contains(row.t.id),
                     accountsEnabled: accounts,
+                    sourceLabel: _sourceLabel(row, c, l),
                     onSelect: writing ? null : () => c.toggle(row.t.id),
                     onReturned: () => unawaited(c.refresh())),
                 if (i < c.results.length - 1)
@@ -166,4 +167,21 @@ class SearchResults extends ConsumerWidget {
               ]));
         });
   }
+}
+
+String _sourceLabel(
+    SearchTransaction row, TransactionSearchController data, AppLocalizations l) {
+  final batchId = row.t.importBatchId;
+  if (batchId == null) return l.searchManualRecords;
+  for (final batch in data.importBatches) {
+    if (batch.id == batchId) {
+      return switch (batch.source) {
+        'alipay' => l.importSourceAlipay,
+        'wechat' => l.importSourceWechat,
+        'bank' => l.importSourceBank,
+        _ => l.importSourceGeneric,
+      };
+    }
+  }
+  return l.importSourceGeneric;
 }

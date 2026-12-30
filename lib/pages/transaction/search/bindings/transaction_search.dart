@@ -5,6 +5,7 @@ import '../../../../data/db.dart';
 import '../../../../data/repositories/base_repository.dart';
 import '../../../../data/repositories/local/local_repository.dart';
 import '../../../../utils/shared_ledger_picker_filter.dart';
+import '../../../../services/import/import_batch.dart';
 
 typedef SearchTransaction = ({
   Transaction t,
@@ -27,7 +28,8 @@ class TransactionSearchFilter {
       this.maximum,
       this.start,
       this.end,
-      this.basis = SearchAmountBasis.original});
+      this.basis = SearchAmountBasis.original,
+      this.importBatchId});
   final Category? category;
   final bool directOnly;
   final int? accountId, tagId;
@@ -35,6 +37,8 @@ class TransactionSearchFilter {
   final double? minimum, maximum;
   final DateTime? start, end;
   final SearchAmountBasis basis;
+  /// null 为全部；[importBatchManual] 为手动记账；正数为某一次导入。
+  final int? importBatchId;
   bool get isEmpty =>
       category == null &&
       accountId == null &&
@@ -43,7 +47,8 @@ class TransactionSearchFilter {
       minimum == null &&
       maximum == null &&
       start == null &&
-      end == null;
+      end == null &&
+      importBatchId == null;
 }
 
 /// Owns the live query and selection. Widgets only render its current projection.
@@ -71,6 +76,7 @@ class TransactionSearchController extends ChangeNotifier {
   List<Category> categories = [];
   List<Account> accounts = [];
   List<Tag> availableTags = [];
+  List<ImportBatch> importBatches = [];
   Map<int, List<Tag>> tags = {};
   Map<int, int> attachments = {};
   List<String> history = [];
@@ -102,6 +108,7 @@ class TransactionSearchController extends ChangeNotifier {
       categories = cats;
       accounts = accts;
       availableTags = tagOptions;
+      importBatches = await repository.listImportBatches(ledgerId);
       _subscription = repository
           .transactionsWithCategoryAll(ledgerId: ledgerId)
           .listen((rows) {
@@ -123,6 +130,7 @@ class TransactionSearchController extends ChangeNotifier {
       if (_disposed || generation != _generation) return;
       tags = rowTags;
       attachments = counts;
+      importBatches = await repository.listImportBatches(ledgerId);
       loading = false;
       error = null;
       // Historical hidden accounts must remain filterable from their actual rows.
@@ -230,6 +238,14 @@ class TransactionSearchController extends ChangeNotifier {
               return false;
             }
             if (f.kind != null && t.type != f.kind) return false;
+            if (f.importBatchId == importBatchManual && t.importBatchId != null) {
+              return false;
+            }
+            if (f.importBatchId != null &&
+                f.importBatchId != importBatchManual &&
+                t.importBatchId != f.importBatchId) {
+              return false;
+            }
             final amount = (f.basis == SearchAmountBasis.ledger
                     ? t.nativeAmount ?? t.amount
                     : t.amount)

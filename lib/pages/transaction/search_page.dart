@@ -16,6 +16,7 @@ import '../../utils/category_utils.dart';
 import '../shared/selectors/category_selector_dialog.dart';
 import '../tag/widgets/tag_selector.dart';
 import '../../data/repositories/local/local_repository.dart';
+import '../../services/import/import_batch.dart';
 import 'transaction_move.dart';
 
 export 'search/bindings/transaction_search.dart' show SearchTransaction;
@@ -73,6 +74,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             initial: c.filter,
             accounts: c.accounts,
             tags: c.availableTags,
+            batches: c.importBatches,
             ledgerId: c.ledgerId,
             currency: ref.read(currentLedgerProvider).valueOrNull?.currency ??
                 'CNY'));
@@ -238,6 +240,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         'tag':
             c.availableTags.where((t) => t.id == f.tagId).firstOrNull?.name ??
                 l.exportCsvHeaderTags,
+      if (f.importBatchId != null)
+        'batch': f.importBatchId == importBatchManual
+            ? l.searchManualRecords
+            : c.importBatches
+                    .where((batch) => batch.id == f.importBatchId)
+                    .map((batch) => batch.fileName)
+                    .firstOrNull ??
+                l.searchImportBatch,
       if (f.kind != null)
         'kind': f.kind == 'income'
             ? l.exportTypeIncome
@@ -263,6 +273,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     accountId: e.key == 'account' ? null : f.accountId,
                     tagId: e.key == 'tag' ? null : f.tagId,
                     kind: e.key == 'kind' ? null : f.kind,
+                    importBatchId: e.key == 'batch' ? null : f.importBatchId,
                     basis: f.basis,
                     minimum: e.key == 'amount' ? null : f.minimum,
                     maximum: e.key == 'amount' ? null : f.maximum,

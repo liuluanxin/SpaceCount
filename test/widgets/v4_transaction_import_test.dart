@@ -128,8 +128,20 @@ void main() {
               home: child));
   Widget confirm(String csv,
           {BillSourceType source = BillSourceType.generic,
-          bool header = true}) =>
-      ImportConfirmPage(csvText: csv, hasHeader: header, billType: source);
+          bool header = true,
+          String? fileName,
+          String pdfPreamble = ''}) =>
+      ImportConfirmPage(
+          csvText: csv,
+          hasHeader: header,
+          billType: source,
+          fileName: fileName,
+          pdfPreamble: pdfPreamble);
+  Widget confirmBank() => confirm(
+      '日期,类型,金额,分类,备注,余额\n'
+      '2026-01-01 08:34:05,支出,23.60,网上支付,示例超市,972.65',
+      fileName: '银行流水.pdf',
+      pdfPreamble: '中国工商银行 账户明细');
   Future<void> waitParsing(WidgetTester t) async {
     for (var i = 0; i < 20; i++) {
       await t.runAsync(
@@ -350,7 +362,7 @@ void main() {
     await waitParsing(t);
     await next(t);
     expect(find.text(l.importSelectCategoryFirst), findsOneWidget);
-    expect(find.byType(BeeImportMappingField<int?>), findsNothing);
+    expect(find.byKey(const ValueKey('import-write-account')), findsOneWidget);
     expect(await db.select(db.transactions).get(), isEmpty);
   });
 
@@ -421,6 +433,20 @@ void main() {
     expect(await db.select(db.transactions).get(), isEmpty);
   });
 
+  scenario('银行流水能按 PDF 银行名称选中账户，并显示最后余额', (t) async {
+    await repo.createAccount(ledgerId: 1, name: '工商银行', type: 'bank');
+    await repo.createAccount(ledgerId: 1, name: '余额宝');
+    await repo.createAccount(ledgerId: 1, name: '现金');
+    await t.pumpWidget(host(confirmBank()));
+    await waitParsing(t);
+    await flush(t);
+    expect(find.text(l.importSourceBank), findsOneWidget);
+    expect(find.textContaining('银行流水.pdf'), findsOneWidget);
+    expect(find.text(l.importWriteAccountAuto('工商银行')), findsOneWidget);
+    expect(find.text('972.65'), findsWidgets);
+    expect(find.text(l.importBalanceHint('工商银行', '972.65')), findsOneWidget);
+  });
+
   scenario('真实本地服务写入金额、币种、子分类、账户、备注、标签及附件名', (t) async {
     await chooseAndConfirm(t);
     await t.tap(find.text(l.importStartImport));
@@ -428,6 +454,8 @@ void main() {
     await t.tap(find.widgetWithText(FilledButton, l.importStartImport).last);
     await flush(t, cycles: 20);
     await t.pump(const Duration(seconds: 6));
+    await t.tap(find.text(l.importGotIt));
+    await t.pumpAndSettle();
     final txs = await db.select(db.transactions).get();
     expect(txs.length, 1);
     final tx = txs.single;
@@ -463,6 +491,7 @@ void main() {
     expect(neutral.type, 'income');
     expect(neutral.note, '余额宝收益');
     await t.pump(const Duration(seconds: 6));
+    await t.tap(find.text(l.importGotIt));
     await t.pumpAndSettle();
     expect(find.text('Open import'), findsOneWidget);
   });
@@ -572,7 +601,7 @@ void main() {
                 find.widgetWithText(BeeButton, l.importOverlapConfirm))
             .onPressed,
         isNull);
-    await t.tap(find.text(l.importOverlapKeepBoth));
+    await t.tap(find.text(l.importOverlapKeepAllPending));
     await t.pump();
     expect(
         t
@@ -598,6 +627,13 @@ void main() {
     repo.writeGate!.complete();
     await flush(t, cycles: 20);
     expect((await db.select(db.transactions).get()).length, 1);
+    if (find.text(l.importGotIt).evaluate().isNotEmpty) {
+      await t.tap(find.text(l.importGotIt));
+      await t.pumpAndSettle();
+    } else if (find.text(l.commonConfirm).evaluate().isNotEmpty) {
+      await t.tap(find.text(l.commonConfirm));
+      await t.pumpAndSettle();
+    }
     expect(find.text('Open import'), findsOneWidget);
     expect(t.takeException(), isNull);
   });

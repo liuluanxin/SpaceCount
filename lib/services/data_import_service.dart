@@ -105,6 +105,8 @@ class ImportTransaction {
   final String? currencyCode;
   /// 不计收支。支付宝「不计收支」等中性记录导入后仍显示，但不进入收支统计。
   final bool excludeFromStats;
+  /// 本次导入批次。云端恢复和旧数据保持 null。
+  final int? importBatchId;
 
   const ImportTransaction({
     required this.type,
@@ -122,6 +124,7 @@ class ImportTransaction {
     this.attachments,
     this.syncId,
     this.excludeFromStats = false,
+    this.importBatchId,
   });
 }
 
@@ -189,6 +192,7 @@ class DataImportService {
     void Function(int done, int total)? onProgress,
     bool recordChanges = true,
     bool skipExistingDuplicates = false,
+    int? importBatchId,
   }) async {
     // 1. 更新账本信息（如果提供）
     if (data.ledgerName != null || data.currency != null) {
@@ -234,6 +238,7 @@ class DataImportService {
       tagNameToId: tagNameToId,
       onProgress: onProgress,
       recordChanges: recordChanges,
+      importBatchId: importBatchId,
     );
 
     return ImportResult(
@@ -452,6 +457,7 @@ class DataImportService {
     required Map<String, int> tagNameToId,
     void Function(int done, int total)? onProgress,
     bool recordChanges = true,
+    int? importBatchId,
   }) async {
     int inserted = 0;
     int failed = 0;
@@ -622,6 +628,7 @@ class DataImportService {
         currencyCode: d.Value(txCurrency),
         nativeAmount: d.Value(txNative),
         excludeFromStats: d.Value(tx.excludeFromStats),
+        importBatchId: d.Value(tx.importBatchId ?? importBatchId),
       );
 
       final indexInBatch = batchTx.length;

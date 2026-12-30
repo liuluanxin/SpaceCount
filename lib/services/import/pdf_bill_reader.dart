@@ -5,9 +5,16 @@ import 'package:ffi/ffi.dart';
 import 'package:pdfium_dart/pdfium_dart.dart';
 
 import 'file_reader.dart';
+import 'pdf_bank_statement.dart';
 import 'pdf_bill_table.dart';
 
 const _passwordError = 4;
+
+class PdfBillExtract {
+  const PdfBillExtract({required this.csv, required this.preamble});
+  final String csv;
+  final String preamble;
+}
 
 /// 从带文字层的账单 PDF 提取表格，并转成现有导入流程使用的 CSV 文本。
 class PdfBillReader {
@@ -15,6 +22,12 @@ class PdfBillReader {
   static var _initialized = false;
 
   static Future<String> extractCsv(
+    Uint8List bytes, {
+    String? password,
+  }) async =>
+      (await extractBill(bytes, password: password)).csv;
+
+  static Future<PdfBillExtract> extractBill(
     Uint8List bytes, {
     String? password,
   }) async {
@@ -73,14 +86,19 @@ class PdfBillReader {
       if (textChars < 12) {
         throw const ImportFileException(ImportFileProblem.pdfNoText);
       }
-      final table = trimPdfBillTable(rows);
+      final table = normalizePdfBillTable(trimPdfBillTable(rows));
       if (table.length < 2) {
         throw const ImportFileException(ImportFileProblem.pdfUnrecognized);
       }
-      return pdfRowsToCsv([
-        table.first,
-        ...table.skip(1).where((row) => !_looksLikeRepeatedHeader(row)),
-      ]);
+      return PdfBillExtract(
+        csv: pdfRowsToCsv([
+          table.first,
+          ...table.skip(1).where((row) =>
+              !_looksLikeRepeatedHeader(row) &&
+              !looksLikeRepeatedBankHeader(row)),
+        ]),
+        preamble: pdfBillPreamble(rows),
+      );
     } finally {
       if (document != nullptr) pdfium.FPDF_CloseDocument(document);
       if (passwordPtr != nullptr) calloc.free(passwordPtr);

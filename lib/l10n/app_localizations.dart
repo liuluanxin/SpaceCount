@@ -1546,6 +1546,18 @@ abstract class AppLocalizations {
   /// **'Filter'**
   String get searchFilterTitle;
 
+  /// No description provided for @searchImportBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Import batch'**
+  String get searchImportBatch;
+
+  /// No description provided for @searchManualRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual records'**
+  String get searchManualRecords;
+
   /// No description provided for @searchAmountFilter.
   ///
   /// In en, this message translates to:
@@ -2493,6 +2505,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirm the overlapping records before importing.'**
   String get importOverlapPending;
+
+  /// No description provided for @importOverlapSkipAllPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip all unconfirmed imported rows'**
+  String get importOverlapSkipAllPending;
+
+  /// No description provided for @importOverlapKeepAllPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both for all unconfirmed rows'**
+  String get importOverlapKeepAllPending;
+
+  /// No description provided for @importSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get importSourceLabel;
+
+  /// No description provided for @importSourceAlipay.
+  ///
+  /// In en, this message translates to:
+  /// **'Alipay'**
+  String get importSourceAlipay;
+
+  /// No description provided for @importSourceWechat.
+  ///
+  /// In en, this message translates to:
+  /// **'WeChat'**
+  String get importSourceWechat;
+
+  /// No description provided for @importSourceBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank statement'**
+  String get importSourceBank;
+
+  /// No description provided for @importSourceGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Generic file'**
+  String get importSourceGeneric;
+
+  /// No description provided for @importBatchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Import batch'**
+  String get importBatchLabel;
+
+  /// No description provided for @importBatchName.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} · {file} · {time}'**
+  String importBatchName(String source, String file, String time);
+
+  /// No description provided for @importWriteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to account'**
+  String get importWriteAccount;
+
+  /// No description provided for @importWriteAccountAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} · selected from the PDF bank name'**
+  String importWriteAccountAuto(String account);
+
+  /// No description provided for @importSelectWriteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the account to write into'**
+  String get importSelectWriteAccount;
+
+  /// No description provided for @importStatementBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Account balance after import'**
+  String get importStatementBalance;
+
+  /// No description provided for @importBalanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {account} will be updated. After import, its balance becomes the last statement balance {balance}. Other accounts stay unchanged.'**
+  String importBalanceHint(String account, String balance);
+
+  /// No description provided for @importBatchSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Source is {source}, saved as “{batch}”.'**
+  String importBatchSaved(String source, String batch);
+
+  /// No description provided for @importBalanceUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {account} was updated. Balance is {balance}. Other accounts were not changed.'**
+  String importBalanceUpdated(String account, String balance);
+
+  /// No description provided for @importViewAccountBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'View account balance'**
+  String get importViewAccountBalance;
+
+  /// No description provided for @importFilterThisBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter this import'**
+  String get importFilterThisBatch;
+
+  /// No description provided for @importGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get importGotIt;
 
   /// No description provided for @importSkippedOverlaps.
   ///

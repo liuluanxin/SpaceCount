@@ -1,3 +1,6 @@
+import 'package:beecount/services/import/import_bill_type.dart';
+import 'package:beecount/services/import/parsers/generic_parser.dart';
+import 'package:beecount/services/import/pdf_bank_statement.dart';
 import 'package:beecount/services/import/pdf_bill_table.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,5 +27,61 @@ void main() {
     expect(table[1][1], '余额宝收益');
     expect(table[1][2], '不计收支');
     expect(pdfRowsToCsv(table), contains('余额宝收益'));
+  });
+
+  test('银行流水表会合并换行摘要，并把 D/C 转成支出和收入', () {
+    final table = normalizePdfBillTable([
+      ['序号', '交易日期', '交易时间', '交易类型', '借贷状态', '交易金额', '余额', '对方账号', '对方户名', '交易地点', '摘要'],
+      ['Serial', 'Trans Date', 'Trans Time', 'Trading Type', 'Dr/Cr', 'Trans Amt', 'Balance', 'Payment Account', 'Payment Receipt', 'Trading Place', 'Abstract'],
+      ['1', '2026-01-01', '08:34:05', '网上支付', 'D', '200.00', '100.00', '10001', '示例支付', '示例支付', '订单说明'],
+      ['续行摘要'],
+      ['2', '2026-01-01', '08:34:08', '支付退款', 'C', '200.00', '300.00', '10001', '示例支付', '示例支付', '退款'],
+      ['3', '2026-01-01', '00:44:35', '网上支付', 'D', '3.75', '296.25', '10002', '示例商户', '示例商户', '支付宝-消费'],
+    ]);
+    expect(table.first, ['日期', '类型', '金额', '分类', '备注', '余额']);
+    expect(table, hasLength(4));
+    expect(table[1], ['2026-01-01 08:34:05', '支出', '200.00', '网上支付', '示例支付', '100.00']);
+    expect(table[2][1], '收入');
+    expect(table[3][4], contains('支付宝'));
+
+    final mapping = GenericBillParser().mapColumns(const [
+      '序号',
+      '交易日期',
+      '交易时间',
+      '交易类型',
+      '借贷状态',
+      '交易金额',
+      '余额',
+      '对方账号',
+      '对方户名',
+      '交易地点',
+      '摘要',
+    ]);
+    expect(mapping['date'], 1);
+    expect(mapping['category'], 3);
+    expect(mapping['type'], 4);
+    expect(mapping['amount'], 5);
+    expect(mapping['note'], 8);
+    expect(resolveImportBillType('D').type, 'expense');
+    expect(resolveImportBillType('C').type, 'income');
+    expect(resolveImportBillType('D').excludeFromStats, isFalse);
+  });
+
+  test('支付宝 PDF 表不会被银行流水整理改写', () {
+    const table = [
+      ['交易时间', '商品说明', '收/支', '金额'],
+      ['2026-12-15 16:00:00', '余额宝收益', '不计收支', '3.21'],
+    ];
+    expect(normalizePdfBillTable(table), table);
+  });
+
+  test('对方户名为空时，换行摘要会并回备注', () {
+    final table = normalizePdfBillTable([
+      ['序号', '交易日期', '交易时间', '交易类型', '借贷状态', '交易金额', '余额', '对方账号', '对方户名', '交易地点', '摘要'],
+      ['1', '2026-01-02', '09:00:00', '网上支付', 'D', '12.00', '88.00', '', '', '', '订单'],
+      ['说明'],
+    ]);
+    expect(table, hasLength(2));
+    expect(table[1][4], '订单说明');
   });
 }

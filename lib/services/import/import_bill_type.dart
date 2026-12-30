@@ -44,7 +44,12 @@ bool _isIncome(String typeStr) =>
     typeStr == '進帳' ||
     typeStr == 'income' ||
     typeStr == 'revenue' ||
-    typeStr == 'earning';
+    typeStr == 'earning' ||
+    typeStr == 'c' ||
+    typeStr == 'cr' ||
+    typeStr == 'credit' ||
+    typeStr == '贷' ||
+    typeStr == '貸';
 
 bool _isExpense(String typeStr) =>
     typeStr == '支出' ||
@@ -57,4 +62,8 @@ bool _isExpense(String typeStr) =>
     typeStr == '花費' ||
     typeStr == 'expense' ||
     typeStr == 'spending' ||
-    typeStr == 'expenditure';
+    typeStr == 'expenditure' ||
+    typeStr == 'd' ||
+    typeStr == 'dr' ||
+    typeStr == 'debit' ||
+    typeStr == '借';

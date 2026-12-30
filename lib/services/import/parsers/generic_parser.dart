@@ -154,8 +154,11 @@ class GenericBillParser implements BillParser {
       return 'attachments';
     }
     // 再匹配收支类型字段
-    if (_containsAny(s, ['类型', '收支', '收/支', '方向'])) {
+    if (_containsAny(s, ['类型', '收支', '收/支', '方向', '借贷状态', '借貸狀態'])) {
       return 'type';
+    }
+    if (_containsAny(s, ['对方户名', '對方戶名'])) {
+      return 'note';
     }
     if (_containsAny(
         s, ['备注', '说明', '标题', '摘要', '附言', '商品名称', '商品说明', '交易对方', '商家'])) {

@@ -76,6 +76,15 @@ List<String> _mergeRow(List<PdfBillCell> row) {
   return cells;
 }
 
+/// 表头前的说明文字。银行名称通常写在这里，整理表格时会被丢掉。
+String pdfBillPreamble(List<List<String>> rows) {
+  final headerIndex = rows.indexWhere(_looksLikeBillHeader);
+  final slice = headerIndex < 0 ? rows : rows.take(headerIndex);
+  final text = slice.map((row) => row.join(' ')).join('\n').trim();
+  if (text.isNotEmpty) return text;
+  return rows.map((row) => row.join(' ')).join('\n');
+}
+
 /// 从还原后的表格里找出账单表头，并丢掉表头前的说明行。
 List<List<String>> trimPdfBillTable(List<List<String>> rows) {
   final headerIndex = rows.indexWhere(_looksLikeBillHeader);

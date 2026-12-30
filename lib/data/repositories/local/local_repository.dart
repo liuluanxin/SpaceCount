@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
 import '../../db.dart';
+import '../../../services/import/import_batch.dart';
 import '../../../cloud/sync/change_tracker.dart';
 import '../../../cloud/sync/transaction_sync_payload.dart' show readTransactionSyncTags;
 import '../../../services/currency/rate_math.dart';
@@ -3363,4 +3364,64 @@ class LocalRepository extends BaseRepository {
   @override
   Future<void> removeOverride({required String base, required String quote}) =>
       _exchangeRateRepo.removeOverride(base: base, quote: quote);
+
+  @override
+  Future<int> createImportBatch({
+    required int ledgerId,
+    required String source,
+    required String fileName,
+    required DateTime importedAt,
+    int? accountId,
+  }) async {
+    await db.customStatement(
+      'INSERT INTO import_batches(ledger_id, source, file_name, imported_at, account_id) '
+      'VALUES (?, ?, ?, ?, ?)',
+      [
+        ledgerId,
+        source,
+        fileName,
+        importedAt.millisecondsSinceEpoch ~/ 1000,
+        accountId,
+      ],
+    );
+    final row =
+        await db.customSelect('SELECT last_insert_rowid() AS id').getSingle();
+    return row.read<int>('id');
+  }
+
+  @override
+  Future<List<ImportBatch>> listImportBatches(int ledgerId) async {
+    final rows = await db.customSelect(
+      'SELECT b.id, b.ledger_id, b.source, b.file_name, b.imported_at, b.account_id '
+      'FROM import_batches b '
+      'WHERE b.ledger_id = ? AND EXISTS ('
+      'SELECT 1 FROM transactions t WHERE t.import_batch_id = b.id) '
+      'ORDER BY b.imported_at DESC, b.id DESC',
+      variables: [d.Variable<int>(ledgerId)],
+    ).get();
+    return [
+      for (final row in rows)
+        ImportBatch(
+          id: row.read<int>('id'),
+          ledgerId: row.read<int>('ledger_id'),
+          source: row.read<String>('source'),
+          fileName: row.read<String>('file_name'),
+          importedAt: DateTime.fromMillisecondsSinceEpoch(
+              row.read<int>('imported_at') * 1000),
+          accountId: row.read<int?>('account_id'),
+        ),
+    ];
+  }
+
+  @override
+  Future<void> deleteImportBatchIfEmpty(int batchId) async {
+    final remaining = await db.customSelect(
+      'SELECT id FROM transactions WHERE import_batch_id = ? LIMIT 1',
+      variables: [d.Variable<int>(batchId)],
+    ).get();
+    if (remaining.isEmpty) {
+      await db.customStatement(
+          'DELETE FROM import_batches WHERE id = ?', [batchId]);
+    }
+  }
 }

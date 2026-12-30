@@ -547,6 +547,8 @@
   "searchSummaryIncome": "Income total",
   "searchSummaryExpense": "Expense total",
   "searchFilterTitle": "Filter",
+  "searchImportBatch": "Import batch",
+  "searchManualRecords": "Manual records",
   "searchAmountFilter": "Amount Filter",
   "searchDateFilter": "Date Filter",
   "searchStartDate": "Start Date",
@@ -806,6 +808,55 @@
   "importOverlapKeepBoth": "Keep both",
   "importOverlapConfirm": "Confirm and import",
   "importOverlapPending": "Confirm the overlapping records before importing.",
+  "importOverlapSkipAllPending": "Skip all unconfirmed imported rows",
+  "importOverlapKeepAllPending": "Keep both for all unconfirmed rows",
+  "importSourceLabel": "Source",
+  "importSourceAlipay": "Alipay",
+  "importSourceWechat": "WeChat",
+  "importSourceBank": "Bank statement",
+  "importSourceGeneric": "Generic file",
+  "importBatchLabel": "Import batch",
+  "importBatchName": "{source} · {file} · {time}",
+  "@importBatchName": {
+    "placeholders": {
+      "source": { "type": "String" },
+      "file": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "importWriteAccount": "Write to account",
+  "importWriteAccountAuto": "{account} · selected from the PDF bank name",
+  "@importWriteAccountAuto": {
+    "placeholders": {
+      "account": { "type": "String" }
+    }
+  },
+  "importSelectWriteAccount": "Choose the account to write into",
+  "importStatementBalance": "Account balance after import",
+  "importBalanceHint": "Only {account} will be updated. After import, its balance becomes the last statement balance {balance}. Other accounts stay unchanged.",
+  "@importBalanceHint": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "balance": { "type": "String" }
+    }
+  },
+  "importBatchSaved": "Source is {source}, saved as “{batch}”.",
+  "@importBatchSaved": {
+    "placeholders": {
+      "source": { "type": "String" },
+      "batch": { "type": "String" }
+    }
+  },
+  "importBalanceUpdated": "Only {account} was updated. Balance is {balance}. Other accounts were not changed.",
+  "@importBalanceUpdated": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "balance": { "type": "String" }
+    }
+  },
+  "importViewAccountBalance": "View account balance",
+  "importFilterThisBatch": "Filter this import",
+  "importGotIt": "Got it",
   "importSkippedOverlaps": "Skipped {count} records that overlap the ledger",
   "@importSkippedOverlaps": {
     "placeholders": {

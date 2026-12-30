@@ -31,6 +31,7 @@ class TransactionTileBinding extends ConsumerWidget {
       this.openDetailsOnTap = false,
       this.allowCategoryNavigation = true,
       this.accountsEnabled = true,
+      this.sourceLabel,
       required this.onReturned});
   final SearchTransaction row;
   final List<Tag> tags;
@@ -42,7 +43,7 @@ class TransactionTileBinding extends ConsumerWidget {
       openDetailsOnTap,
       allLedgers,
       allowCategoryNavigation;
-  final String? ledgerName, baseCurrency;
+  final String? ledgerName, baseCurrency, sourceLabel;
   final int? transferDirection;
   final Future<void> Function()? onDelete;
   final VoidCallback? onSelect;
@@ -80,7 +81,10 @@ class TransactionTileBinding extends ConsumerWidget {
                 ? [row.account?.name, row.toAccount?.name]
                     .whereType<String>()
                     .join(' → ')
-                : row.account?.name,
+                : [
+                    row.account?.name,
+                    sourceLabel,
+                  ].whereType<String>().where((text) => text.isNotEmpty).join(' · '),
         amount: t.amount,
         currencyCode: t.currencyCode,
         nativeAmount: t.nativeAmount,
