@@ -198,7 +198,7 @@ void main() {
                             child: BeeImportFileChoice(
                                 fileName:
                                     'very-long-wechat-bill-name-2026-10-20.csv',
-                                description: 'CSV · TSV · TXT · XLSX',
+                                description: 'CSV · TSV · TXT · XLSX · PDF',
                                 chooseLabel: '选择一个账单文件',
                                 onChoose: () {})),
                         const SizedBox(height: 12),
@@ -259,7 +259,7 @@ void main() {
     await t.pump();
     await t.tap(find.text(l.importChooseFile).last);
     await t.pumpAndSettle();
-    expect(picker.extensions, ['csv', 'tsv', 'txt', 'xlsx']);
+    expect(picker.extensions, ['csv', 'tsv', 'txt', 'xlsx', 'pdf']);
     expect(picker.requestedData, isFalse);
     expect(find.byType(ImportConfirmControls), findsNothing);
     expect(t.widgetList<ChoiceChip>(find.byType(ChoiceChip)).last.selected,
@@ -505,6 +505,82 @@ void main() {
     expect(container.read(importProgressProvider).ok, 1);
     await t.pump(const Duration(seconds: 6));
     expect(t.takeException(), isNull);
+  });
+
+  scenario('银行流水与支付宝重叠时先核对，高把握项默认跳过银行扣款', (t) async {
+    final alipayId = await repo.createAccount(ledgerId: 1, name: '余额宝');
+    await repo.createAccount(ledgerId: 1, name: '工商银行');
+    await repo.addTransaction(
+      ledgerId: 1,
+      type: 'expense',
+      amount: 28.2,
+      accountId: alipayId,
+      happenedAt: DateTime(2026, 12, 16, 12, 20),
+      note: '工作日午餐',
+    );
+    const bankCsv = '$_header\n'
+        '2026-12-16 12:21,支出,28.20,CNY,QA 餐饮,,工商银行,,,支付宝-公司楼下快餐,,\n'
+        '2026-12-01 09:12,支出,3200,CNY,QA 餐饮,,工商银行,,,房租,,';
+    await t.pumpWidget(host(confirm(bankCsv)));
+    await waitParsing(t);
+    await next(t);
+    await t.tap(find.text(l.importStartImport));
+    await flush(t, cycles: 12);
+    expect(find.text(l.importOverlapTitle), findsWidgets);
+    expect(find.text(l.importOverlapHighConfidence), findsOneWidget);
+    expect(find.textContaining('房租'), findsNothing);
+    await t.tap(find.text(l.importOverlapConfirm));
+    await flush(t);
+    await t.tap(find.widgetWithText(FilledButton, l.importStartImport).last);
+    await flush(t, cycles: 20);
+    final rows = await db.select(db.transactions).get();
+    expect(rows.where((row) => row.note == '工作日午餐'), hasLength(1));
+    expect(rows.where((row) => row.note == '支付宝-公司楼下快餐'), isEmpty);
+    expect(rows.where((row) => row.note == '房租'), hasLength(1));
+  });
+
+  scenario('同一天同金额未确认前不能导入', (t) async {
+    final alipayId = await repo.createAccount(ledgerId: 1, name: '余额宝');
+    final cashId = await repo.createAccount(ledgerId: 1, name: '现金');
+    await repo.addTransaction(
+      ledgerId: 1,
+      type: 'expense',
+      amount: 35,
+      accountId: alipayId,
+      happenedAt: DateTime(2026, 12, 18, 19, 10),
+      note: '超市购物',
+    );
+    await repo.addTransaction(
+      ledgerId: 1,
+      type: 'expense',
+      amount: 35,
+      accountId: cashId,
+      happenedAt: DateTime(2026, 12, 18, 20, 5),
+      note: '便利店',
+    );
+    const bankCsv = '$_header\n'
+        '2026-12-18 19:40,支出,35,CNY,QA 餐饮,,工商银行,,,消费,,';
+    await t.pumpWidget(host(confirm(bankCsv)));
+    await waitParsing(t);
+    await next(t);
+    await t.tap(find.text(l.importStartImport));
+    await flush(t, cycles: 12);
+    expect(find.text(l.importOverlapNeedsConfirm), findsOneWidget);
+    expect(
+        t
+            .widget<BeeButton>(
+                find.widgetWithText(BeeButton, l.importOverlapConfirm))
+            .onPressed,
+        isNull);
+    await t.tap(find.text(l.importOverlapKeepBoth));
+    await t.pump();
+    expect(
+        t
+            .widget<BeeButton>(
+                find.widgetWithText(BeeButton, l.importOverlapConfirm))
+            .onPressed,
+        isNotNull);
+    expect(await db.select(db.transactions).get(), hasLength(2));
   });
 
   scenario('原取消仅关闭进度，执行中的真实本地批次仍可能继续写入', (t) async {

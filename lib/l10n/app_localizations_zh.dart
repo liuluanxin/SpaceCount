@@ -1276,7 +1276,69 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importNoFileSelected => '未选择文件';
 
   @override
-  String get importHint => '提示：请选择一个文件开始导入（支持 CSV/TSV/XLSX）';
+  String get importHint => '提示：请选择一个文件开始导入。PDF 需为带文字的流水证明，扫描件无法识别。';
+
+  @override
+  String get importPdfReading => '正在识别 PDF…';
+
+  @override
+  String get importPdfPasswordTitle => '输入 PDF 打开密码';
+
+  @override
+  String get importPdfPasswordHint => '这份流水证明已加密。密码只用于本次识别，不会保存。';
+
+  @override
+  String get importPdfPasswordWrong => '密码不正确，请重新输入。';
+
+  @override
+  String get importPdfPasswordContinue => '继续识别';
+
+  @override
+  String get importPdfNoText =>
+      '这份 PDF 没有可提取的文字。请改用支付宝或微信导出的文字版流水证明，或改用 CSV / Excel。';
+
+  @override
+  String get importPdfUnrecognized =>
+      '无法从这份 PDF 识别出账单表格。请检查文件，或改用 CSV / Excel。';
+
+  @override
+  String get importOverlapTitle => '核对重叠';
+
+  @override
+  String get importOverlapDescription =>
+      '银行流水和账本里的支付宝、微信记录可能是同一笔。高把握的会先标出，其余需要你确认。';
+
+  @override
+  String get importOverlapHighConfidence => '高把握 · 默认跳过银行扣款';
+
+  @override
+  String get importOverlapNeedsConfirm => '待确认 · 同一天有同金额记录';
+
+  @override
+  String get importOverlapLedger => '账本';
+
+  @override
+  String get importOverlapIncoming => '本次';
+
+  @override
+  String get importOverlapKeepLedger => '保留账本记录，跳过本次这一笔';
+
+  @override
+  String get importOverlapKeepIncoming => '保留本次记录，去掉账本里的银行扣款';
+
+  @override
+  String get importOverlapKeepBoth => '两笔都留';
+
+  @override
+  String get importOverlapConfirm => '确认并导入';
+
+  @override
+  String get importOverlapPending => '请先确认待核对的重叠记录。';
+
+  @override
+  String importSkippedOverlaps(int count) {
+    return '跳过 $count 条与账本重叠的记录';
+  }
 
   @override
   String get importReading => '读取文件中…';
@@ -3228,7 +3290,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authErrorWeakPassword => '密码过于简单，请包含字母和数字，长度至少 6 位。';
 
   @override
-  String get importSelectCsvFile => '请选择文件进行导入（支持 CSV/TSV/XLSX 格式）';
+  String get importSelectCsvFile => '请选择文件进行导入（支持 CSV/TSV/XLSX/PDF 格式）';
 
   @override
   String get exportTitle => '导出';
@@ -12612,7 +12674,69 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get importNoFileSelected => '未選擇檔案';
 
   @override
-  String get importHint => '提示：請選擇一個檔案開始匯入（支援 CSV/TSV/XLSX）';
+  String get importHint => '提示：請選擇一個檔案開始匯入。PDF 需為帶文字的流水證明，掃描件無法識別。';
+
+  @override
+  String get importPdfReading => '正在識別 PDF…';
+
+  @override
+  String get importPdfPasswordTitle => '輸入 PDF 開啟密碼';
+
+  @override
+  String get importPdfPasswordHint => '這份流水證明已加密。密碼只用於本次識別，不會儲存。';
+
+  @override
+  String get importPdfPasswordWrong => '密碼不正確，請重新輸入。';
+
+  @override
+  String get importPdfPasswordContinue => '繼續識別';
+
+  @override
+  String get importPdfNoText =>
+      '這份 PDF 沒有可提取的文字。請改用支付寶或微信匯出的文字版流水證明，或改用 CSV / Excel。';
+
+  @override
+  String get importPdfUnrecognized =>
+      '無法從這份 PDF 識別出帳單表格。請檢查檔案，或改用 CSV / Excel。';
+
+  @override
+  String get importOverlapTitle => '核對重疊';
+
+  @override
+  String get importOverlapDescription =>
+      '銀行流水和帳本裡的支付寶、微信記錄可能是同一筆。高把握的會先標出，其餘需要你確認。';
+
+  @override
+  String get importOverlapHighConfidence => '高把握 · 預設跳過銀行扣款';
+
+  @override
+  String get importOverlapNeedsConfirm => '待確認 · 同一天有同金額記錄';
+
+  @override
+  String get importOverlapLedger => '帳本';
+
+  @override
+  String get importOverlapIncoming => '本次';
+
+  @override
+  String get importOverlapKeepLedger => '保留帳本記錄，跳過本次這一筆';
+
+  @override
+  String get importOverlapKeepIncoming => '保留本次記錄，去掉帳本裡的銀行扣款';
+
+  @override
+  String get importOverlapKeepBoth => '兩筆都留';
+
+  @override
+  String get importOverlapConfirm => '確認並匯入';
+
+  @override
+  String get importOverlapPending => '請先確認待核對的重疊記錄。';
+
+  @override
+  String importSkippedOverlaps(int count) {
+    return '跳過 $count 條與帳本重疊的記錄';
+  }
 
   @override
   String get importReading => '讀取檔案中…';
@@ -14564,7 +14688,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get authErrorWeakPassword => '密碼過於簡單，請包含字母和數字，長度至少 6 位。';
 
   @override
-  String get importSelectCsvFile => '請選擇檔案進行匯入（支援 CSV/TSV/XLSX 格式）';
+  String get importSelectCsvFile => '請選擇檔案進行匯入（支援 CSV/TSV/XLSX/PDF 格式）';
 
   @override
   String get exportTitle => '匯出';

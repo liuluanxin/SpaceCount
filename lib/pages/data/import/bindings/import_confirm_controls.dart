@@ -15,6 +15,7 @@ import '../../../../services/billing/post_processor.dart';
 import '../../../../services/data_import_service.dart';
 import '../../../../services/import/account_currency_plan.dart';
 import '../../../../services/import/import_bill_type.dart';
+import '../../../../services/import/import_overlap.dart';
 import '../../../../utils/date_parser.dart';
 import 'import_source.dart';
 import '../../../shared/scaffold/widgets/page_scaffold.dart';
@@ -58,7 +59,12 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
   bool importing = false;
   int ok = 0, fail = 0, skipped = 0; // skipped: 非收支类型 + 已存在流水
   int skippedDuplicates = 0;
-  int step = 0; // 0: 字段映射, 1: 分类映射
+  int skippedOverlaps = 0;
+  int step = 0; // 0: 字段映射, 1: 分类映射, 2: 核对重叠
+  List<ImportOverlapMatch> overlaps = const [];
+  final Map<int, ImportOverlapChoice> overlapChoices = {};
+  Map<int, String> overlapAccountNames = {};
+  List<ImportTransaction>? overlapReadyTransactions;
   bool _cancelled = false;
   List<String> distinctCategories = [];
   Map<String, int?> categoryMapping = {}; // 源分类名 -> 目标分类ID（null表示保持原名）
@@ -178,25 +184,36 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
                                   kind: BeeButtonKind.secondary,
                                   onPressed: importing
                                       ? null
-                                      : () => setState(() => step = 0))),
+                                      : () => setState(() {
+                                            step = step == 2 ? 1 : 0;
+                                          }))),
                           const SizedBox(width: 12),
                           Expanded(
                               child: BeeButton(
-                                  label: l.importStartImport,
-                                  onPressed: importing ? null : _startImport)),
+                                  label: step == 2
+                                      ? l.importOverlapConfirm
+                                      : l.importStartImport,
+                                  onPressed: importing ||
+                                          (step == 2 && _overlapPending)
+                                      ? null
+                                      : _startImport)),
                         ]),
                     ]))),
         body: Column(children: [
           BeePageHeader(
-              title:
-                  step == 0 ? l.importConfirmMapping : l.importCategoryMapping,
+              title: step == 0
+                  ? l.importConfirmMapping
+                  : step == 1
+                      ? l.importCategoryMapping
+                      : l.importOverlapTitle,
               leading: const BackButton()),
           Expanded(
               child: BeePageBody(eager: true, children: [
             BeeImportSteps(labels: [
               l.importChooseFile,
               l.importConfirmMapping,
-              l.importCategoryMapping
+              l.importCategoryMapping,
+              if (step == 2) l.importOverlapTitle,
             ], current: step + 1),
             if (step == 0) ...[
               if (rows.isEmpty)
@@ -224,7 +241,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
                     ]);
                   })),
               _previewSection(),
-            ] else ...[
+            ] else if (step == 1) ...[
               if (mapping['category'] == null)
                 Text(l.importCategoryNotSelected),
               BeeImportSection(
@@ -278,8 +295,70 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
                               ],
                             ]);
                       })),
-            ],
+            ] else
+              _overlapSection(),
           ])),
+        ]));
+  }
+
+  bool get _overlapPending => overlaps.any((match) =>
+      match.kind == ImportOverlapKind.needsConfirm &&
+      overlapChoices[match.incomingIndex] == null);
+
+  Widget _overlapSection() {
+    final l = AppLocalizations.of(context);
+    return BeeImportSection(
+        title: l.importOverlapTitle,
+        description: l.importOverlapDescription,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < overlaps.length; i++) ...[
+            if (i > 0) const SizedBox(height: 14),
+            Text(
+                overlaps[i].kind == ImportOverlapKind.highConfidence
+                    ? l.importOverlapHighConfidence
+                    : l.importOverlapNeedsConfirm,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            for (final row in overlaps[i].existing)
+              Text(
+                  '${l.importOverlapLedger} · ${overlapAccountNames[row.accountId] ?? ''}  ${row.note ?? ''}  ${row.amount.toStringAsFixed(2)}',
+                  style: const TextStyle(fontSize: 12, height: 1.45)),
+            Text(
+                '${l.importOverlapIncoming} · ${overlaps[i].incoming.accountName ?? ''}  ${overlaps[i].incoming.note ?? ''}  ${overlaps[i].incoming.amount.toStringAsFixed(2)}',
+                style: const TextStyle(fontSize: 12, height: 1.45)),
+            RadioListTile<ImportOverlapChoice>(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                  overlaps[i].defaultChoice == ImportOverlapChoice.replaceExisting
+                      ? l.importOverlapKeepIncoming
+                      : l.importOverlapKeepLedger,
+                  style: const TextStyle(fontSize: 12)),
+              value: overlaps[i].defaultChoice ==
+                      ImportOverlapChoice.replaceExisting
+                  ? ImportOverlapChoice.replaceExisting
+                  : ImportOverlapChoice.skipIncoming,
+              groupValue: overlapChoices[overlaps[i].incomingIndex],
+              onChanged: (value) => setState(() =>
+                  overlapChoices[overlaps[i].incomingIndex] = value!),
+            ),
+            RadioListTile<ImportOverlapChoice>(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.importOverlapKeepBoth,
+                  style: const TextStyle(fontSize: 12)),
+              value: ImportOverlapChoice.keepBoth,
+              groupValue: overlapChoices[overlaps[i].incomingIndex],
+              onChanged: (value) => setState(() =>
+                  overlapChoices[overlaps[i].incomingIndex] = value!),
+            ),
+          ],
+          if (_overlapPending) ...[
+            const SizedBox(height: 8),
+            Text(l.importOverlapPending,
+                style: TextStyle(
+                    fontSize: 12, color: Theme.of(context).hintColor)),
+          ],
         ]));
   }
 
@@ -335,6 +414,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       ok = 0;
       fail = 0;
       skippedDuplicates = 0;
+      skippedOverlaps = 0;
     });
     final repo = ref.read(repositoryProvider);
     final ledgerId = ref.read(currentLedgerIdProvider);
@@ -347,6 +427,7 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
     final total = rows.length - dataStart;
     final Map<String, int> skippedTypes = {};
     late final ImportData importData;
+    var deleteExistingIds = <int>[];
     try {
       final raw = _buildImportDataFromCsv(
         rows: rows,
@@ -356,9 +437,58 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
         skippedTypes: skippedTypes,
         ledgerCurrency: ledgerCurrency,
       );
+      if (step != 2) {
+        final ledgerRows = await repo.getTransactionsByLedger(ledgerId);
+        final accounts = await repo.getAllAccounts();
+        final names = {
+          for (final account in accounts) account.id: account.name,
+        };
+        final found = findImportOverlaps(
+          incoming: raw.transactions,
+          existing: ledgerRows,
+          accountNames: names,
+        );
+        if (found.isNotEmpty) {
+          if (!mounted) return;
+          setState(() {
+            importing = false;
+            overlaps = found;
+            overlapAccountNames = names;
+            overlapReadyTransactions = raw.transactions;
+            overlapChoices
+              ..clear()
+              ..addEntries([
+                for (final match in found)
+                  if (match.defaultChoice != null)
+                    MapEntry(match.incomingIndex, match.defaultChoice!),
+              ]);
+            step = 2;
+          });
+          return;
+        }
+      }
+      final decided = step == 2
+          ? applyImportOverlapChoices(
+              incoming: overlapReadyTransactions ?? raw.transactions,
+              matches: overlaps,
+              choices: overlapChoices,
+            )
+          : null;
+      skippedOverlaps = decided?.skipped ?? 0;
+      deleteExistingIds = decided?.deleteExistingIds ?? const [];
+      final prepared = decided == null
+          ? raw
+          : ImportData(
+              accounts: raw.accounts,
+              categories: raw.categories,
+              tags: raw.tags,
+              transactions: decided.kept,
+              ledgerName: raw.ledgerName,
+              currency: raw.currency,
+            );
       final existing = await repo.getAllAccounts();
       final plan = planExternalAccountCurrencies(
-        raw,
+        prepared,
         ledgerCurrency: ledgerCurrency,
         existingCurrencies: {
           for (final account in existing) account.name: account.currency
@@ -494,8 +624,16 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       ok = result.inserted;
       fail = result.failed;
       skippedDuplicates = result.skippedDuplicates;
+      if (!_cancelled && result.failed == 0) {
+        for (final id in deleteExistingIds) {
+          await repo.deleteTransaction(id);
+        }
+      } else if (deleteExistingIds.isNotEmpty) {
+        deleteExistingIds = const [];
+      }
       skipped = skippedTypes.values.fold(0, (a, b) => a + b) +
-          skippedDuplicates;
+          skippedDuplicates +
+          skippedOverlaps;
       done = total;
 
       // 显式触发一次同步上推。SyncCoordinator 监听 local_changes 表已经会
@@ -580,6 +718,9 @@ class _ImportConfirmControlsState extends ConsumerState<ImportConfirmControls> {
       }
       if (skippedDuplicates > 0) {
         message += '\n${l10nToast.importSkippedDuplicates(skippedDuplicates)}';
+      }
+      if (skippedOverlaps > 0) {
+        message += '\n${l10nToast.importSkippedOverlaps(skippedOverlaps)}';
       }
     }
 

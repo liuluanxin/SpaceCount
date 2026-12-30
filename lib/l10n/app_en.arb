@@ -787,7 +787,33 @@
   "importBillTypeWechat": "WeChat",
   "importChooseFile": "Choose File",
   "importNoFileSelected": "No file selected",
-  "importHint": "Tip: Please select a file to start importing (CSV/TSV/XLSX)",
+  "importHint": "Tip: Select a file to start importing. PDF files must contain selectable text; scanned copies cannot be read.",
+  "importPdfReading": "Reading PDF…",
+  "importPdfPasswordTitle": "Enter PDF password",
+  "importPdfPasswordHint": "This statement is encrypted. The password is used only for this import and is not saved.",
+  "importPdfPasswordWrong": "The password is incorrect. Please try again.",
+  "importPdfPasswordContinue": "Continue",
+  "importPdfNoText": "This PDF has no extractable text. Use a text statement exported by Alipay or WeChat, or use CSV / Excel.",
+  "importPdfUnrecognized": "Could not read a bill table from this PDF. Check the file, or use CSV / Excel.",
+  "importOverlapTitle": "Review overlaps",
+  "importOverlapDescription": "A bank statement and an Alipay or WeChat record may be the same payment. Clear matches are marked first; the rest need your confirmation.",
+  "importOverlapHighConfidence": "Likely match · skip the bank debit",
+  "importOverlapNeedsConfirm": "Needs confirmation · same amount on the same day",
+  "importOverlapLedger": "Ledger",
+  "importOverlapIncoming": "This import",
+  "importOverlapKeepLedger": "Keep the ledger record and skip this imported row",
+  "importOverlapKeepIncoming": "Keep this imported record and remove the bank debit in the ledger",
+  "importOverlapKeepBoth": "Keep both",
+  "importOverlapConfirm": "Confirm and import",
+  "importOverlapPending": "Confirm the overlapping records before importing.",
+  "importSkippedOverlaps": "Skipped {count} records that overlap the ledger",
+  "@importSkippedOverlaps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "importReading": "Reading file…",
   "importPreparing": "Preparing…",
   "importColumnNumber": "Column {number}",
@@ -1562,7 +1588,7 @@
   "authErrorLoginFailed": "Login failed, please try again later.",
   "authErrorEmailInvalid": "Email address is invalid, please check for spelling errors.",
   "authErrorWeakPassword": "Password is too simple, please include letters and numbers, at least 6 characters.",
-  "importSelectCsvFile": "Please select a file to import (CSV/TSV/XLSX supported)",
+  "importSelectCsvFile": "Please select a file to import (CSV/TSV/XLSX/PDF supported)",
   "exportTitle": "Export",
   "exportDescription": "Export transactions from the selected ledger to CSV.",
   "exportDateRange": "Time range",

@@ -45,7 +45,7 @@ class _ImportFlowSampleState extends State<ImportFlowSample> {
             child: BeeImportFileChoice(
                 fileName: fileName ?? l.importNoFileSelected,
                 chooseLabel: l.importChooseFile,
-                description: 'CSV · TSV · TXT · XLSX',
+                description: 'CSV · TSV · TXT · XLSX · PDF',
                 onChoose: () => setState(() {
                       fileName = 'example.csv';
                       step = 1;

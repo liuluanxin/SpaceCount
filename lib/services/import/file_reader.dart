@@ -9,7 +9,13 @@ import 'package:gbk_codec/gbk_codec.dart';
 typedef ProgressCallback = void Function(double progress);
 
 /// 导入文件无法安全读取时的原因。
-enum ImportFileProblem { tooLarge, archive }
+enum ImportFileProblem {
+  tooLarge,
+  archive,
+  pdfPassword,
+  pdfNoText,
+  pdfUnrecognized,
+}
 
 /// 导入文件读取失败。界面据此显示可理解的提示，而不是让进程退出。
 class ImportFileException implements Exception {
@@ -40,15 +46,17 @@ class FileReaderService {
     PlatformFile file, {
     ProgressCallback? onProgress,
     String Function(Uint8List)? xlsxConverter,
+    Future<String> Function(Uint8List)? pdfConverter,
   }) async {
     // 检查文件扩展名
     final fileName = file.name.toLowerCase();
     final isXlsx = fileName.endsWith('.xlsx');
+    final isPdf = fileName.endsWith('.pdf');
 
     final bytes = await _loadBytes(file, onProgress: onProgress);
     if (bytes.isEmpty) return '';
 
-    if (!isXlsx && _looksLikeZip(bytes)) {
+    if (!isXlsx && !isPdf && _looksLikeZip(bytes)) {
       throw const ImportFileException(ImportFileProblem.archive);
     }
 
@@ -58,6 +66,12 @@ class FileReaderService {
         throw ArgumentError('xlsxConverter is required for XLSX files');
       }
       return xlsxConverter(bytes);
+    }
+    if (isPdf) {
+      if (pdfConverter == null) {
+        throw ArgumentError('pdfConverter is required for PDF files');
+      }
+      return pdfConverter(bytes);
     }
     return Isolate.run(() => decodeBytes(bytes));
   }

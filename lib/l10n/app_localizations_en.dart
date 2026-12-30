@@ -1308,7 +1308,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importHint =>
-      'Tip: Please select a file to start importing (CSV/TSV/XLSX)';
+      'Tip: Select a file to start importing. PDF files must contain selectable text; scanned copies cannot be read.';
+
+  @override
+  String get importPdfReading => 'Reading PDF…';
+
+  @override
+  String get importPdfPasswordTitle => 'Enter PDF password';
+
+  @override
+  String get importPdfPasswordHint =>
+      'This statement is encrypted. The password is used only for this import and is not saved.';
+
+  @override
+  String get importPdfPasswordWrong =>
+      'The password is incorrect. Please try again.';
+
+  @override
+  String get importPdfPasswordContinue => 'Continue';
+
+  @override
+  String get importPdfNoText =>
+      'This PDF has no extractable text. Use a text statement exported by Alipay or WeChat, or use CSV / Excel.';
+
+  @override
+  String get importPdfUnrecognized =>
+      'Could not read a bill table from this PDF. Check the file, or use CSV / Excel.';
+
+  @override
+  String get importOverlapTitle => 'Review overlaps';
+
+  @override
+  String get importOverlapDescription =>
+      'A bank statement and an Alipay or WeChat record may be the same payment. Clear matches are marked first; the rest need your confirmation.';
+
+  @override
+  String get importOverlapHighConfidence =>
+      'Likely match · skip the bank debit';
+
+  @override
+  String get importOverlapNeedsConfirm =>
+      'Needs confirmation · same amount on the same day';
+
+  @override
+  String get importOverlapLedger => 'Ledger';
+
+  @override
+  String get importOverlapIncoming => 'This import';
+
+  @override
+  String get importOverlapKeepLedger =>
+      'Keep the ledger record and skip this imported row';
+
+  @override
+  String get importOverlapKeepIncoming =>
+      'Keep this imported record and remove the bank debit in the ledger';
+
+  @override
+  String get importOverlapKeepBoth => 'Keep both';
+
+  @override
+  String get importOverlapConfirm => 'Confirm and import';
+
+  @override
+  String get importOverlapPending =>
+      'Confirm the overlapping records before importing.';
+
+  @override
+  String importSkippedOverlaps(int count) {
+    return 'Skipped $count records that overlap the ledger';
+  }
 
   @override
   String get importReading => 'Reading file…';
@@ -3340,7 +3409,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importSelectCsvFile =>
-      'Please select a file to import (CSV/TSV/XLSX supported)';
+      'Please select a file to import (CSV/TSV/XLSX/PDF supported)';
 
   @override
   String get exportTitle => 'Export';

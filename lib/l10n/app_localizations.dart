@@ -2383,8 +2383,122 @@ abstract class AppLocalizations {
   /// No description provided for @importHint.
   ///
   /// In en, this message translates to:
-  /// **'Tip: Please select a file to start importing (CSV/TSV/XLSX)'**
+  /// **'Tip: Select a file to start importing. PDF files must contain selectable text; scanned copies cannot be read.'**
   String get importHint;
+
+  /// No description provided for @importPdfReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading PDF…'**
+  String get importPdfReading;
+
+  /// No description provided for @importPdfPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter PDF password'**
+  String get importPdfPasswordTitle;
+
+  /// No description provided for @importPdfPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This statement is encrypted. The password is used only for this import and is not saved.'**
+  String get importPdfPasswordHint;
+
+  /// No description provided for @importPdfPasswordWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is incorrect. Please try again.'**
+  String get importPdfPasswordWrong;
+
+  /// No description provided for @importPdfPasswordContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get importPdfPasswordContinue;
+
+  /// No description provided for @importPdfNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF has no extractable text. Use a text statement exported by Alipay or WeChat, or use CSV / Excel.'**
+  String get importPdfNoText;
+
+  /// No description provided for @importPdfUnrecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read a bill table from this PDF. Check the file, or use CSV / Excel.'**
+  String get importPdfUnrecognized;
+
+  /// No description provided for @importOverlapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review overlaps'**
+  String get importOverlapTitle;
+
+  /// No description provided for @importOverlapDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A bank statement and an Alipay or WeChat record may be the same payment. Clear matches are marked first; the rest need your confirmation.'**
+  String get importOverlapDescription;
+
+  /// No description provided for @importOverlapHighConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Likely match · skip the bank debit'**
+  String get importOverlapHighConfidence;
+
+  /// No description provided for @importOverlapNeedsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs confirmation · same amount on the same day'**
+  String get importOverlapNeedsConfirm;
+
+  /// No description provided for @importOverlapLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger'**
+  String get importOverlapLedger;
+
+  /// No description provided for @importOverlapIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'This import'**
+  String get importOverlapIncoming;
+
+  /// No description provided for @importOverlapKeepLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the ledger record and skip this imported row'**
+  String get importOverlapKeepLedger;
+
+  /// No description provided for @importOverlapKeepIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this imported record and remove the bank debit in the ledger'**
+  String get importOverlapKeepIncoming;
+
+  /// No description provided for @importOverlapKeepBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both'**
+  String get importOverlapKeepBoth;
+
+  /// No description provided for @importOverlapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and import'**
+  String get importOverlapConfirm;
+
+  /// No description provided for @importOverlapPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the overlapping records before importing.'**
+  String get importOverlapPending;
+
+  /// No description provided for @importSkippedOverlaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {count} records that overlap the ledger'**
+  String importSkippedOverlaps(int count);
 
   /// No description provided for @importReading.
   ///
@@ -6041,7 +6155,7 @@ abstract class AppLocalizations {
   /// No description provided for @importSelectCsvFile.
   ///
   /// In en, this message translates to:
-  /// **'Please select a file to import (CSV/TSV/XLSX supported)'**
+  /// **'Please select a file to import (CSV/TSV/XLSX/PDF supported)'**
   String get importSelectCsvFile;
 
   /// No description provided for @exportTitle.

@@ -1,7 +1,7 @@
 name: beecount
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.0.3+2
+version: 0.0.3+3
 
 environment:
   sdk: ^3.6.0
@@ -102,6 +102,8 @@ dependencies:
   webview_flutter_wkwebview: ^3.23.0
   country_flags: ^3.2.0
   jovial_svg: ^1.1.29
+  ffi: ^2.1.0
+  pdfium_dart: ^0.2.5
 
 dev_dependencies:
   flutter_test:
